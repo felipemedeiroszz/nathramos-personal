@@ -16,7 +16,7 @@ for (const locale of ["pt-BR", "en-US"])
   ).common;
 await build({
   stdin: {
-    contents: `import React,{useState}from'react';import{createRoot}from'react-dom/client';import{NextIntlClientProvider}from'next-intl';import{KitItemUpsertModal}from${JSON.stringify(resolve("src/components/admin/workout/KitItemUpsertModal.tsx"))};import{KitRepetitionsField}from${JSON.stringify(resolve("src/components/admin/workout/KitRepetitionsField.tsx"))};const locale=new URLSearchParams(location.search).get('locale')||'pt-BR';window.__calls=[];window.fetch=async()=>new Response(JSON.stringify({items:[{exerciseId:'api-example',name:'barbell bench press',bodyParts:['chest'],targetMuscles:['pectorals'],secondaryMuscles:[],equipments:['barbell'],instructions:[],gifUrl:null}]}),{status:200});function App(){const[done,setDone]=useState(false),[value,setValue]=useState('12');return <NextIntlClientProvider locale={locale} messages={{common:${JSON.stringify(messages)}[locale]}} timeZone="America/Sao_Paulo"><div className="admin-shell">{done?<KitRepetitionsField itemId="00000000-0000-4000-8000-000000000001" value={value} locale={locale} onSaved={()=>setValue(String(window.__calls.at(-1).repetitions))}/>:<KitItemUpsertModal isOpen onClose={()=>{}} onSaved={()=>setDone(true)} kitId="00000000-0000-4000-8000-000000000001" nextOrder={0} programOptions={[]} exerciseOptions={[{id:'00000000-0000-4000-8000-000000000002',name_pt:'Agachamento',name_en:'Squat',primary_muscle:'quads',source:'custom'}]}/>}</div></NextIntlClientProvider>}createRoot(document.getElementById('root')).render(<App/>);`,
+    contents: `import React,{useState}from'react';import{createRoot}from'react-dom/client';import{NextIntlClientProvider}from'next-intl';import{KitItemUpsertModal}from${JSON.stringify(resolve("src/components/admin/workout/KitItemUpsertModal.tsx"))};import{KitPrescriptionField}from${JSON.stringify(resolve("src/components/admin/workout/KitPrescriptionField.tsx"))};const locale=new URLSearchParams(location.search).get('locale')||'pt-BR';window.__calls=[];window.fetch=async()=>new Response(JSON.stringify({items:[{exerciseId:'api-example',name:'barbell bench press',bodyParts:['chest'],targetMuscles:['pectorals'],secondaryMuscles:[],equipments:['barbell'],instructions:[],gifUrl:null}]}),{status:200});function App(){const[done,setDone]=useState(false),[value,setValue]=useState({sets:3,reps:'12',drop_sets:0});return <NextIntlClientProvider locale={locale} messages={{common:${JSON.stringify(messages)}[locale]}} timeZone="America/Sao_Paulo"><div className="admin-shell">{done?<KitPrescriptionField itemId="00000000-0000-4000-8000-000000000001" value={value} locale={locale} onSaved={()=>setValue(window.__calls.at(-1).prescription)}/>:<KitItemUpsertModal isOpen onClose={()=>{}} onSaved={()=>setDone(true)} kitId="00000000-0000-4000-8000-000000000001" nextOrder={4} revision={7} orderedItems={[{id:"a",name:"Agachamento"},{id:"b",name:"Supino"},{id:"c",name:"Remada"}]} programOptions={[]} exerciseOptions={[{id:'00000000-0000-4000-8000-000000000002',name_pt:'Agachamento',name_en:'Squat',primary_muscle:'quads',source:'custom'}]}/>}</div></NextIntlClientProvider>}createRoot(document.getElementById('root')).render(<App/>);`,
     loader: "tsx",
     resolveDir: process.cwd(),
   },
@@ -39,7 +39,7 @@ await build({
         }));
         b.onLoad({ filter: /.*/, namespace: "mock" }, () => ({
           contents:
-            "export async function addWorkoutKitItemAction(input){window.__calls.push({kind:'add',input});return{success:true}}export async function saveKitItemRepetitionsAction(itemId,repetitions,expected){window.__calls.push({kind:'edit',itemId,repetitions,expected});return window.__fail?{success:false,message:'Concurrent save test error'}:{success:true}}",
+            "export async function addWorkoutKitItemAction(input){window.__calls.push({kind:'add',input});return{success:true}}export async function saveKitItemPrescriptionAction(itemId,prescription,expected){window.__calls.push({kind:'edit',itemId,prescription,expected});return window.__fail?{success:false,message:'Concurrent save test error'}:{success:true}}",
           loader: "js",
         }));
       },
@@ -121,6 +121,9 @@ try {
             exact: true,
           })
           .fill("12");
+        await page.getByLabel(en ? "Sets" : "Séries", { exact: true }).fill("4");
+        await page.getByLabel(en ? "Drops per set" : "Drops por série", { exact: true }).fill("2");
+        await page.getByLabel(en ? "Position in kit" : "Posição no kit", { exact: true }).selectOption("2");
         assert(await add.isEnabled());
         await page
           .getByRole("dialog")
@@ -131,6 +134,10 @@ try {
         );
         const call = await page.evaluate(() => window.__calls[0]);
         assert.equal(call.input.target_reps, 12);
+        assert.equal(call.input.position, 2);
+        assert.equal(call.input.revision, 7);
+        assert.equal(call.input.target_sets, 4);
+        assert.equal(call.input.target_drop_sets, 2);
         const input = page.getByLabel(
           en ? "Repetitions per set" : "Repetições por série",
           { exact: true },
@@ -150,9 +157,9 @@ try {
           () =>
             window.__calls.filter((call) => call.kind === "edit").length === 2,
         );
-        assert.equal(
+        assert.deepEqual(
           await page.evaluate(() => window.__calls.at(-1).expected),
-          "12",
+          { sets: 3, reps: "12", drop_sets: 0 },
         );
         assert.deepEqual(errors, []);
         await page.close();

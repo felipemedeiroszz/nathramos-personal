@@ -54,7 +54,9 @@ import {
   reorderWorkoutKitItemsAction,
 } from "@/app/actions/workouts";
 import type { WorkoutKitRow, WorkoutKitItemWithSource } from "@/types";
-import { KitRepetitionsField } from "@/components/admin/workout/KitRepetitionsField";
+import { moveWorkoutItem } from "@/lib/workout-order";
+import { useAsyncTransition } from "@/hooks/useAsyncTransition";
+import { KitPrescriptionField } from "@/components/admin/workout/KitPrescriptionField";
 import type {
   KitExerciseOption,
   KitProgramOption,
@@ -113,6 +115,7 @@ export function AdminKitsClient({
   const localeCode = useLocale();
   const label = (pt: string, en: string) => (localeCode === "pt-BR" ? pt : en);
 
+  const [ordering, startOrdering] = useAsyncTransition();
   const [search, setSearch] = useState("");
   const [difficultyFilter, setDifficultyFilter] = useState("");
   const [featuredFilter, setFeaturedFilter] = useState("");
@@ -213,18 +216,11 @@ export function AdminKitsClient({
     kitId: string,
     items: WorkoutKitItemWithSource[],
     index: number,
-    dir: -1 | 1,
+    target: number,
   ) {
-    const target = index + dir;
     if (target < 0 || target >= items.length) return;
     try {
-      const reordered = items.map((it, i) => ({
-        id: it.id,
-        order_index: i + 1,
-      }));
-      const tmp = reordered[index];
-      reordered[index] = reordered[target];
-      reordered[target] = tmp;
+      const reordered = moveWorkoutItem(items, index, target);
       setOperationError(null);
       const result = await reorderWorkoutKitItemsAction(
         kitId,
@@ -554,6 +550,7 @@ export function AdminKitsClient({
                               <Table>
                                 <TableHeader>
                                   <TableRow>
+                                    <TableHead>{label("Ordem", "Order")}</TableHead>
                                     <TableHead className="w-[70px]">
                                       {label("Cat.", "Cat.")}
                                     </TableHead>
@@ -564,7 +561,7 @@ export function AdminKitsClient({
                                       {label("Dia", "Day")}
                                     </TableHead>
                                     <TableHead className="w-[130px]">
-                                      {label("Repetições/série", "Reps/set")}
+                                      {label("Prescrição", "Prescription")}
                                     </TableHead>
                                     <TableHead className="w-[130px]">
                                       {label("Origem", "Source")}
@@ -592,6 +589,18 @@ export function AdminKitsClient({
                                         : label("Exercício", "Exercise");
                                     return (
                                       <TableRow key={item.id}>
+                                        <TableCell>
+                                          <Select aria-label={label("Posição de", "Position of") + " " + itemTitle(item)}
+                                            value={i + 1} disabled={ordering}
+                                            onChange={event => {
+                                              const target = Number(event.target.value) - 1;
+                                              void startOrdering(() => handleMoveItem(kit.id, kit.items, i, target));
+                                            }}>
+                                            {kit.items.map((entry, index) => (
+                                              <option key={entry.id} value={index + 1}>{index + 1}</option>
+                                            ))}
+                                          </Select>
+                                        </TableCell>
                                         <TableCell>
                                           <Badge
                                             variant="default"
@@ -625,10 +634,10 @@ export function AdminKitsClient({
                                         </TableCell>
                                         <TableCell>
                                           {isExercise ? (
-                                            <KitRepetitionsField
+                                            <KitPrescriptionField
                                               itemId={item.id}
                                               value={
-                                                item.prescription?.reps ?? null
+                                                item.prescription ?? null
                                               }
                                               locale={locale}
                                               onSaved={() => router.refresh()}
@@ -657,14 +666,9 @@ export function AdminKitsClient({
                                               size="sm"
                                               className="h-8 w-8 p-0"
                                               title={label("Subir", "Move up")}
-                                              disabled={i === 0}
+                                              disabled={ordering || i === 0}
                                               onClick={() =>
-                                                handleMoveItem(
-                                                  kit.id,
-                                                  kit.items,
-                                                  i,
-                                                  -1,
-                                                )
+                                                startOrdering(() => handleMoveItem(kit.id, kit.items, i, i - 1))
                                               }
                                             >
                                               <ArrowUp size={14} />
@@ -678,15 +682,10 @@ export function AdminKitsClient({
                                                 "Move down",
                                               )}
                                               disabled={
-                                                i === kit.items.length - 1
+                                                ordering || i === kit.items.length - 1
                                               }
                                               onClick={() =>
-                                                handleMoveItem(
-                                                  kit.id,
-                                                  kit.items,
-                                                  i,
-                                                  1,
-                                                )
+                                                startOrdering(() => handleMoveItem(kit.id, kit.items, i, i + 1))
                                               }
                                             >
                                               <ArrowDown size={14} />
@@ -746,6 +745,8 @@ export function AdminKitsClient({
           kitId={itemModalKit.id}
           kitName={itemModalKit.name_pt}
           nextOrder={itemModalKit.items.length + 1}
+          revision={itemModalKit.revision}
+          orderedItems={itemModalKit.items.map(item => ({ id: item.id, name: itemTitle(item) }))}
           programOptions={programOptions}
           exerciseOptions={exerciseOptions}
           onSaved={() => router.refresh()}

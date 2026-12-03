@@ -587,6 +587,7 @@ export class WorkoutService {
       sessionCompletedToday: boolean;
       isRestDay: boolean;
       nextDayLabel: string | null;
+      kitOrder?: number;
     }>
   > {
     const db: any = await this.getSupabase();
@@ -689,7 +690,14 @@ export class WorkoutService {
           .filter((i) => i.kit_id === assignment.kit_id)
           .map((i) => i.program_id),
       ]);
-      for (const program of programs.filter((p) => eligible.has(p.id))) {
+      const programOrder = (programId: string) => items.find(item =>
+        item.kit_id === assignment.kit_id &&
+        (item.program_id === programId ||
+          (!item.program_id && assignment.kit?.generated_program_id === programId)),
+      )?.order_index ?? 0;
+      const orderedPrograms = programs.filter(program => eligible.has(program.id))
+        .sort((a, b) => programOrder(a.id) - programOrder(b.id) || a.id.localeCompare(b.id));
+      for (const program of orderedPrograms) {
         const week = workoutWeek(
           assignment.start_date,
           local.dateKey,
@@ -723,6 +731,7 @@ export class WorkoutService {
             ),
             isRestDay: false,
             nextDayLabel: null,
+            kitOrder: programOrder(program.id),
           });
         }
       }
@@ -737,6 +746,7 @@ export class WorkoutService {
         ((a.day.day_of_week - weekday + 7) % 7) -
           ((b.day.day_of_week - weekday + 7) % 7) ||
         a.day.week_number - b.day.week_number ||
+        (a.kitOrder ?? 0) - (b.kitOrder ?? 0) ||
         a.day.order_index - b.day.order_index ||
         a.day.id.localeCompare(b.day.id),
     );

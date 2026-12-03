@@ -25,7 +25,7 @@ import {
 } from "@/components/ui/Modal";
 import {
   addWorkoutKitItemAction,
-  saveKitItemRepetitionsAction,
+  saveKitItemPrescriptionAction,
 } from "@/app/actions/workouts";
 import type { ExerciseDbExercise } from "@/lib/exercisedb";
 import { exerciseContent, exerciseTerm } from "@/lib/exercise-language";
@@ -66,6 +66,8 @@ interface KitItemUpsertModalProps {
   kitId: string;
   kitName?: string;
   nextOrder: number;
+  revision?: number;
+  orderedItems?: { id: string; name: string }[];
   programOptions: KitProgramOption[];
   exerciseOptions: KitExerciseOption[];
   onSaved?: () => void;
@@ -77,6 +79,8 @@ export function KitItemUpsertModal({
   kitId,
   kitName,
   nextOrder,
+  revision,
+  orderedItems = [],
   programOptions,
   exerciseOptions,
   onSaved,
@@ -95,7 +99,10 @@ export function KitItemUpsertModal({
   );
   const [categoryLabel, setCategoryLabel] = useState("");
   const [dayOfWeek, setDayOfWeek] = useState("");
+  const [position, setPosition] = useState(String(nextOrder));
   const [targetReps, setTargetReps] = useState("");
+  const [targetSets, setTargetSets] = useState("3");
+  const [targetDrops, setTargetDrops] = useState("0");
   const [createdItemId, setCreatedItemId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -113,7 +120,10 @@ export function KitItemUpsertModal({
     setApiExercise(null);
     setCategoryLabel("");
     setDayOfWeek("");
+    setPosition(String(nextOrder));
     setTargetReps("");
+    setTargetSets("3");
+    setTargetDrops("0");
     setCreatedItemId(null);
     setErrorMsg(null);
     setApiQuery("");
@@ -176,7 +186,9 @@ export function KitItemUpsertModal({
     (source === "program" ||
       (/^\d+$/.test(targetReps) &&
         Number(targetReps) > 0 &&
-        Number(targetReps) <= 1000)) &&
+        Number(targetReps) <= 1000 &&
+        /^\d+$/.test(targetSets) && Number(targetSets) >= 1 && Number(targetSets) <= 20 &&
+        /^\d+$/.test(targetDrops) && Number(targetDrops) <= 10)) &&
     (source === "program" || !!dayOfWeek) &&
     ((source === "program" && !!programId) ||
       (source === "catalog" && !!exerciseId) ||
@@ -190,13 +202,15 @@ export function KitItemUpsertModal({
     startTransition(async () => {
       try {
         const result = createdItemId
-          ? await saveKitItemRepetitionsAction(
+          ? await saveKitItemPrescriptionAction(
               createdItemId,
-              Number(targetReps),
+              { sets: Number(targetSets), reps: targetReps, drop_sets: Number(targetDrops) },
             )
           : await addWorkoutKitItemAction({
               target_reps:
                 source === "program" ? undefined : Number(targetReps),
+              target_sets: source === "program" ? undefined : Number(targetSets),
+              target_drop_sets: source === "program" ? undefined : Number(targetDrops),
               kit_id: kitId,
               category_label: categoryLabel || null,
               day_of_week:
@@ -208,7 +222,9 @@ export function KitItemUpsertModal({
               program_id: source === "program" ? programId : null,
               exercise_id: source === "catalog" ? exerciseId : null,
               api_exercise: source === "api" ? apiExercise : null,
-              order_index: nextOrder,
+              order_index: Number(position),
+              position: Number(position),
+              revision,
             });
         if (!result?.success) {
           if (
@@ -315,6 +331,22 @@ export function KitItemUpsertModal({
               )}
             </div>
           </div>
+          <div className="space-y-2">
+            <label htmlFor="kit-item-position" className="text-sm font-semibold">
+              {label("Posição no kit", "Position in kit")}
+            </label>
+            <Select id="kit-item-position" value={position} disabled={!!createdItemId}
+              onChange={event => setPosition(event.target.value)}>
+              {Array.from({ length: nextOrder }, (_, index) => (
+                <option key={index} value={index + 1}>
+                  {index + 1} — {index === 0
+                    ? label("Primeiro", "First")
+                    : label("Após", "After") + " " + (orderedItems[index - 1]?.name || index)}
+                </option>
+              ))}
+            </Select>
+          </div>
+
           {source !== "program" && (
             <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 space-y-2">
               <label
@@ -334,6 +366,22 @@ export function KitItemUpsertModal({
                 onChange={(event) => setTargetReps(event.target.value)}
                 placeholder={label("Ex.: 12", "E.g. 12")}
               />
+              <div className="grid grid-cols-2 gap-3">
+                <label className="text-sm">
+                  {label("Séries", "Sets")}
+                  <Input type="number" min={1} max={20} step={1} required
+                    value={targetSets} onChange={event => setTargetSets(event.target.value)} />
+                </label>
+                <label className="text-sm">
+                  {label("Drops por série", "Drops per set")}
+                  <Input type="number" min={0} max={10} step={1} required
+                    value={targetDrops} onChange={event => setTargetDrops(event.target.value)} />
+                </label>
+              </div>
+              <p className="text-xs text-text-secondary">
+                {label("Use 0 drops para série normal. Cada drop terá seu registro de carga e repetições.",
+                  "Use 0 drops for standard sets. Each drop has its own weight and repetitions log.")}
+              </p>
               <p className="text-xs text-text-secondary">
                 {label(
                   "Meta deste exercício. O aluno informará separadamente quantas repetições realizou em cada série.",

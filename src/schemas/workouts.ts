@@ -254,6 +254,19 @@ export type UpsertWorkoutKitInput = z.infer<typeof upsertWorkoutKitSchema>;
 export const KIT_CATEGORY_LABELS = ["A", "B", "C", "D", "E", "F"] as const;
 export type KitCategoryLabel = (typeof KIT_CATEGORY_LABELS)[number];
 
+export const workoutPrescriptionSchema = z.object({
+  sets: z.number().int().min(1).max(20),
+  reps: z.string().trim().min(1).max(100),
+  drop_sets: z.number().int().min(0).max(10),
+});
+export type WorkoutPrescriptionInput = z.infer<typeof workoutPrescriptionSchema>;
+
+export const expectedWorkoutPrescriptionSchema = z.object({
+  sets: z.number().int().positive(),
+  reps: z.string().nullable(),
+  drop_sets: z.number().int().nonnegative(),
+});
+
 export const kitCategoryLabelSchema = z.enum(KIT_CATEGORY_LABELS);
 
 /** Dias da semana: 1 = Segunda ... 7 = Domingo (mesma convenção de workout_days). */
@@ -267,6 +280,8 @@ export const upsertWorkoutKitItemSchema = z
     category_label: kitCategoryLabelSchema.optional().nullable(),
     day_of_week: kitDayOfWeekSchema.optional().nullable(),
     target_reps: z.coerce.number().int().min(1).max(1000).optional(),
+    target_sets: z.number().int().min(1).max(20).optional(),
+    target_drop_sets: z.number().int().min(0).max(10).optional(),
     order_index: z.coerce.number().int().default(0),
     notes_pt: z.string().trim().optional().nullable(),
     notes_en: z.string().trim().optional().nullable(),

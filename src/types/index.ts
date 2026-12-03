@@ -338,7 +338,7 @@ export interface WorkoutKitItemRow {
 
 /** Item do kit com a origem resolvida (programa de treino ou exercício). */
 export interface WorkoutKitItemWithSource extends WorkoutKitItemRow {
-  prescription?: { id: string; reps: string | null; sets: number } | null;
+  prescription?: { id: string; reps: string | null; sets: number; drop_sets: number } | null;
   program?: WorkoutProgramRow | null;
   exercise?: ExerciseRow | null;
 }

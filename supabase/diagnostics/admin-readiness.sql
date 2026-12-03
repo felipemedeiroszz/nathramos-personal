@@ -15,6 +15,7 @@ with expected_columns(table_name,column_name,migration) as (values
  ('student_daily_rules','rule','000050_daily_prescription.sql'),
  ('exam_upload_intents','file_size','000051_student_content_security.sql')
 ), expected_functions(name,types,migration) as (values
+ ('admin_insert_workout_item','uuid, uuid, integer, integer, jsonb','000068_workout_kit_item_position.sql'),
  ('student_ebook_access','uuid, uuid','000051_student_content_security.sql'),
  ('finalize_exam_upload','uuid, uuid, jsonb','000051_student_content_security.sql'),
  ('store_student_day','uuid, date, jsonb','000050_daily_prescription.sql'),

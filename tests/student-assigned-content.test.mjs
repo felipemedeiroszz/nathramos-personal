@@ -20,7 +20,7 @@ const base = {
     generated_program_id: "program",
   },
 };
-test("only a current assignment selected by today's scheduler unlocks; future, ended, paused and deleted remain visible and locked", () => {
+test("availability distinguishes current, future, ended, paused and deleted assignments", () => {
   const selected = new Set(["current"]);
   assert.equal(linkedAssignmentAvailability(base, date, selected), "available");
   assert.equal(
@@ -106,7 +106,7 @@ function serviceFor(tables) {
     }).StudentAssignedContentService,
   };
 }
-test("all own assignments survive pagination without leaking another student's links", async () => {
+test("own active assignments survive pagination without leaking another student's links", async () => {
   const own = Array.from({ length: 502 }, (_, i) => ({
     ...base,
     id: `own-${i}`,
@@ -130,10 +130,42 @@ test("all own assignments survive pagination without leaking another student's l
     db.calls.every(
       ([table, key, value]) =>
         table !== "student_diet_kits" ||
-        (key === "student_id" && value === "student"),
+        (key === "student_id" && value === "student") ||
+        (key === "status" && value === "active"),
     ),
   );
 });
+
+for (const kind of ["workout", "diet", "supplement"]) {
+  test(`${kind}: inactive links disappear from student catalog and counts, and reactivation restores them`, async () => {
+    const assignments = [
+      { ...base, id: "active" },
+      { ...base, id: "paused", status: "paused" },
+      { ...base, id: "inactive", status: "inactive" },
+      { ...base, id: "archived", status: "archived" },
+      { ...base, id: "completed", status: "completed" },
+      { ...base, id: "foreign", student_id: "other" },
+    ];
+    const { service } = serviceFor({ [`student_${kind}_kits`]: assignments });
+    const context = {
+      date,
+      locale: "pt-BR",
+      // A stale availability response must not reveal an inactive link.
+      availableAssignmentIds: assignments.map(row => row.id),
+    };
+    assert.deepEqual((await service.list("student", kind, context)).map(row => row.id), ["active"]);
+    assert.equal((await service.counts("student"))[kind], 1);
+    assert.equal(assignments.length, 6, "links remain stored for the administrator");
+
+    assignments[1].status = "active";
+    assert.deepEqual((await service.list("student", kind, context)).map(row => row.id), ["active", "paused"]);
+    assert.equal((await service.counts("student"))[kind], 2);
+
+    assignments[0].status = "paused";
+    assert.deepEqual((await service.list("student", kind, context)).map(row => row.id), ["paused"]);
+    assert.equal((await service.counts("student"))[kind], 1);
+  });
+}
 test("a direct request cannot start an unassigned workout or forge the execution date", async () => {
   const { WorkoutService } = loadTs("src/services/WorkoutService.ts", {
     "@/lib/auth/platform": {},

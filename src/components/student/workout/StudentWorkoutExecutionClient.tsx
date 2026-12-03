@@ -3,7 +3,7 @@ import type { CardioData } from "@/lib/cardio";
 import { ExerciseMedia } from "@/components/shared/ExerciseMedia";
 import { ExerciseSetTracker } from "./ExerciseSetTracker";
 import { exerciseMediaSource, exerciseMediaKind } from "@/lib/exercise-media";
-import { mergeWorkoutSets } from "@/lib/live/workout";
+import { buildWorkoutSets, mergeWorkoutSets } from "@/lib/live/workout";
 import { notifyDataChanged } from "@/lib/live/events";
 
 import { useEffect, useMemo, useState, useRef } from "react";
@@ -131,44 +131,10 @@ export function StudentWorkoutExecutionClient({
   );
   const [duration, setDuration] = useState("");
 
-  const initialSets = useMemo(() => {
-    const map: Record<string, SetState[]> = {};
-    for (const wex of exercises) {
-      const list: SetState[] = [];
-      for (let i = 1; i <= Math.max(1, wex.sets || 0); i++) {
-        const saved = initialLogs.find(
-          (l) => l.workout_exercise_id === wex.id && l.set_number === i,
-        );
-        list.push({
-          failure_at_end: saved?.failure_at_end || false,
-          drop_steps: (saved?.drop_steps || []).map((d) => ({
-            reps_done: String(d.reps_done),
-            weight_kg: String(d.weight_kg),
-          })),
-          reps_done:
-            initialLogs
-              .find(
-                (l) => l.workout_exercise_id === wex.id && l.set_number === i,
-              )
-              ?.reps_done.toString() || "",
-          weight_kg: String(
-            initialLogs.find(
-              (l) => l.workout_exercise_id === wex.id && l.set_number === i,
-            )?.weight_kg ?? "",
-          ),
-          logged: initialLogs.some(
-            (l) =>
-              l.workout_exercise_id === wex.id &&
-              l.set_number === i &&
-              l.completed,
-          ),
-          logKey: `${wex.id}:${i}`,
-        });
-      }
-      map[wex.id] = list;
-    }
-    return map;
-  }, [exercises, initialLogs]);
+  const initialSets = useMemo(
+    () => buildWorkoutSets(exercises, initialLogs),
+    [exercises, initialLogs],
+  );
 
   const [setsByExercise, setSetsByExercise] =
     useState<Record<string, SetState[]>>(initialSets);
@@ -535,6 +501,10 @@ export function StudentWorkoutExecutionClient({
                           : "Repetições por série"}
                       </dt>
                       <dd>{wex.reps || "—"}</dd>
+                    </div>
+                    <div>
+                      <dt>{locale === "en-US" ? "Drops per set" : "Drops por série"}</dt>
+                      <dd>{wex.drop_sets || 0}</dd>
                     </div>
                     <div>
                       <dt>{locale === "en-US" ? "Rest" : "Descanso"}</dt>

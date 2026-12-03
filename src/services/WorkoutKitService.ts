@@ -9,6 +9,9 @@ import type {
 import { AuditLogService } from "./AuditLogService";
 import { NotificationService } from "./NotificationService";
 import {
+  workoutPrescriptionSchema,
+  expectedWorkoutPrescriptionSchema,
+  type WorkoutPrescriptionInput,
   upsertWorkoutKitSchema,
   upsertWorkoutKitItemSchema,
   assignStudentWorkoutSchema,
@@ -147,7 +150,7 @@ export class WorkoutKitService {
       const { data, error } = await supabase
         .from("workout_kit_items")
         .select(
-          "*, program:workout_programs(*), exercise:exercises(*), prescription:workout_exercises!source_kit_item_id(id,reps,sets)",
+          "*, program:workout_programs(*), exercise:exercises(*), prescription:workout_exercises!source_kit_item_id(id,reps,sets,drop_sets)",
         )
         .in("kit_id", kitIds)
         .order("order_index", { ascending: true });
@@ -207,6 +210,31 @@ export class WorkoutKitService {
       return false;
     }
   }
+
+  static async insertKitItemAtPosition(
+    input: UpsertWorkoutKitItemInput,
+    actorId: string,
+    revision: number,
+    position: number,
+    prescription?: WorkoutPrescriptionInput,
+  ): Promise<WorkoutKitItemRow> {
+    const item = upsertWorkoutKitItemSchema.parse(input);
+    const db: any = await this.getSupabase();
+    const result = await db.rpc("admin_insert_workout_item", {
+      p_actor: actorId,
+      p_kit: item.kit_id,
+      p_revision: revision,
+      p_position: position,
+      p_input: { ...item, ...prescription },
+    });
+    if (result.error || !result.data) {
+      if (result.error?.code === "PGRST202") {
+        throw new Error("Aplique a migração 000068 para incluir na posição escolhida.");
+      }
+      throw new Error(result.error?.message || "Não foi possível incluir o item.");
+    }
+    return result.data as WorkoutKitItemRow;
+  }
   static async setItemRepetitions(
     itemId: string,
     repetitions: number,
@@ -229,6 +257,32 @@ export class WorkoutKitService {
       throw Error(
         "A prescrição mudou ou está indisponível. Recarregue o kit antes de salvar.",
       );
+    return result.data;
+  }
+
+  static async setItemPrescription(
+    itemId: string,
+    input: WorkoutPrescriptionInput,
+    expected?: { sets: number; reps: string | null; drop_sets: number },
+  ) {
+    const prescription = workoutPrescriptionSchema.parse(input);
+    const baseline = expected === undefined
+      ? undefined
+      : expectedWorkoutPrescriptionSchema.parse(expected);
+    const db: any = await this.getSupabase();
+    let query = db.from("workout_exercises")
+      .update(prescription)
+      .eq("source_kit_item_id", itemId);
+    if (baseline) {
+      query = query.eq("sets", baseline.sets).eq("drop_sets", baseline.drop_sets);
+      query = baseline.reps === null
+        ? query.is("reps", null)
+        : query.eq("reps", baseline.reps);
+    }
+    const result = await query.select("id,sets,reps,drop_sets").maybeSingle();
+    if (result.error || !result.data) {
+      throw new Error("A prescrição mudou ou está indisponível. Recarregue o kit antes de salvar.");
+    }
     return result.data;
   }
 

@@ -18,6 +18,9 @@ import { createClientSSR, createServiceClientSSR } from "@/lib/supabase/server";
 import type { ExerciseDbExercise } from "@/lib/exercisedb";
 import {
   logWorkoutSetSchema,
+  workoutPrescriptionSchema,
+  expectedWorkoutPrescriptionSchema,
+  type WorkoutPrescriptionInput,
   assignStudentWorkoutSchema,
 } from "@/schemas/workouts";
 
@@ -242,6 +245,10 @@ export async function saveWorkoutKitAction(input: Record<string, any>) {
 
 export async function addWorkoutKitItemAction(input: {
   target_reps?: number;
+  position?: number;
+  revision?: number;
+  target_sets?: number;
+  target_drop_sets?: number;
   kit_id: string;
   category_label?: string | null;
   day_of_week?: number | null;
@@ -252,7 +259,19 @@ export async function addWorkoutKitItemAction(input: {
 }) {
   await requireRole(["admin", "coach"], "/dashboard");
   try {
-    await requireOwnedPrescription("workout_kits", input.kit_id);
+    const actor = await requireOwnedPrescription("workout_kits", input.kit_id);
+    if (input.position !== undefined) {
+      z.number().int().positive().parse(input.position);
+      z.number().int().positive().parse(input.revision);
+    }
+    const fullPrescription = !input.program_id &&
+      (input.target_sets !== undefined || input.target_drop_sets !== undefined)
+      ? workoutPrescriptionSchema.parse({
+          sets: input.target_sets ?? 3,
+          reps: String(input.target_reps ?? ""),
+          drop_sets: input.target_drop_sets ?? 0,
+        })
+      : undefined;
     if (
       !input.program_id &&
       (!Number.isInteger(input.target_reps) ||
@@ -287,14 +306,22 @@ export async function addWorkoutKitItemAction(input: {
       exerciseId = exercise.id;
     }
 
-    const item = await WorkoutKitService.upsertKitItem({
+    const itemInput = {
       kit_id: input.kit_id,
       program_id: input.program_id ?? null,
       exercise_id: exerciseId,
       category_label: (input.category_label ?? null) as any,
       day_of_week: input.day_of_week ?? null,
       order_index: input.order_index ?? 0,
-    });
+    };
+    const item = input.position !== undefined
+      ? await WorkoutKitService.insertKitItemAtPosition(
+          itemInput, actor.userId, input.revision!, input.position,
+          input.program_id ? undefined : fullPrescription || {
+            sets: 3, reps: String(input.target_reps), drop_sets: 0,
+          },
+        )
+      : await WorkoutKitService.upsertKitItem(itemInput);
 
     if (!item) {
       return {
@@ -302,9 +329,13 @@ export async function addWorkoutKitItemAction(input: {
         message: "Falha ao adicionar treino ao kit.",
       };
     }
-    if (!input.program_id && input.target_reps !== undefined) {
+    if (input.position === undefined && !input.program_id && input.target_reps !== undefined) {
       try {
-        await WorkoutKitService.setItemRepetitions(item.id, input.target_reps);
+        if (fullPrescription) {
+          await WorkoutKitService.setItemPrescription(item.id, fullPrescription);
+        } else {
+          await WorkoutKitService.setItemRepetitions(item.id, input.target_reps);
+        }
       } catch {
         return {
           success: false as const,
@@ -316,6 +347,7 @@ export async function addWorkoutKitItemAction(input: {
     }
 
     revalidatePath("/[locale]/admin/kits/treinos", "page");
+    revalidatePath("/[locale]/(student)", "layout");
     return { success: true as const, item };
   } catch (e: any) {
     return {
@@ -349,6 +381,38 @@ export async function saveKitItemRepetitionsAction(
       success: false as const,
       message:
         error instanceof Error ? error.message : "Falha ao salvar repetições.",
+    };
+  }
+}
+
+export async function saveKitItemPrescriptionAction(
+  itemId: string,
+  input: WorkoutPrescriptionInput,
+  expected?: { sets: number; reps: string | null; drop_sets: number },
+) {
+  await requireRole(["admin", "coach"], "/dashboard");
+  try {
+    z.string().uuid().parse(itemId);
+    const actor = await requireOwnedKitItem(itemId);
+    const prescription = workoutPrescriptionSchema.parse(input);
+    const baseline = expected === undefined ? undefined : expectedWorkoutPrescriptionSchema.parse(expected);
+    await WorkoutKitService.setItemPrescription(itemId, prescription, baseline);
+    await AuditLogService.log({
+      adminId: actor.userId,
+      action: "workout_kit.prescription",
+      entity_type: "workout_kit_items",
+      entity_id: itemId,
+      details: prescription,
+    });
+    revalidatePath("/[locale]/admin/kits/treinos", "page");
+    revalidatePath("/[locale]/(student)", "layout");
+    return { success: true as const };
+  } catch (error) {
+    return {
+      success: false as const,
+      message: error instanceof z.ZodError
+        ? "Informe 1 a 20 séries, repetições e 0 a 10 drops por série."
+        : error instanceof Error ? error.message : "Falha ao salvar prescrição.",
     };
   }
 }

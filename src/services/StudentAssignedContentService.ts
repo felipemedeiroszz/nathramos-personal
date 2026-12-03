@@ -28,6 +28,7 @@ export class StudentAssignedContentService {
                   .from(table)
                   .select("id")
                   .eq("student_id", userId)
+                  .eq("status", "active")
                   .order("id"),
               "assigned kit count",
             )
@@ -63,14 +64,15 @@ export class StudentAssignedContentService {
       supplement: ["student_supplement_kits", "supplement_kits"],
     } as const;
     const [table, kits] = tables[kind];
-    // Include upcoming, ended and paused assignments. Eligibility still comes
-    // exclusively from the existing daily scheduler, never from this catalog.
+    // Only active links belong in the student's catalog. Daily availability
+    // still comes from the scheduler, including future dates and rest days.
     const { data: rows } = await readPages<any>(
       () =>
         db
           .from(table)
           .select(`*, kit:${kits}(*)`)
           .eq("student_id", userId)
+          .eq("status", "active")
           .order("id"),
       "student linked kits",
     );
