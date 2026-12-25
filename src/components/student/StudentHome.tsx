@@ -2,6 +2,8 @@ import { nextPending } from "@/lib/student/schedule";
 import Link from "next/link";
 import {
   ArrowRight,
+  Flame,
+  ChevronRight,
   ArrowUpRight,
   Bell,
   CalendarDays,
@@ -9,7 +11,6 @@ import {
   Droplets,
   MessageCircle,
   Pill,
-  Utensils,
 } from "lucide-react";
 import type {
   RoutineData,
@@ -47,9 +48,10 @@ export function StudentHome({
   const nextMeal = nextPending(data.diet);
   const nextSupp = nextPending(data.supplements);
   const date = new Date(`${data.date}T12:00:00Z`).toLocaleDateString(locale, {
-    weekday: "long",
+    weekday: "short",
     day: "numeric",
-    month: "long",
+    month: "short",
+    year: "numeric",
     timeZone: "UTC",
   });
   const days = Array.from({ length: 7 }, (_, i) => {
@@ -65,106 +67,141 @@ export function StudentHome({
       count: data.logs.filter((l) => l.logged_date === key).length,
     };
   });
-  const focus = (
-    item: RoutineItem | undefined,
-    path: string,
-    label: string,
-    icon: typeof Utensils,
-    guidanceName?: string,
-  ) => {
-    const Icon = icon;
-    return (
-      <Link
-        href={`/${locale}/${path}`}
-        className="group flex items-start gap-3 rounded-xl border border-white/[0.06] bg-white/[0.015] p-3.5 transition hover:border-white/15"
-      >
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.04] text-zinc-400">
-          <Icon size={17} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-[10px] text-zinc-500">{label}</p>
-          <p className="mt-1 truncate text-xs font-medium text-zinc-200">
-            {item
-              ? item.name
-              : guidanceName ||
-                t("Consulte seu acompanhamento", "Check your coaching plan")}
-          </p>
-          <p className="mt-1 text-[10px] text-zinc-500">
-            {item
-              ? `${item.slot && !item.slot.startsWith("dose-") ? item.slot + " · " : ""}${item.quantity} ${item.unit}`
-              : t("Ver orientações", "View guidance")}
-          </p>
-        </div>
-        <ArrowUpRight
-          size={14}
-          className="mt-1 text-zinc-600 group-hover:text-yellow-300"
-        />
-      </Link>
-    );
-  };
+  const nutrition = data.plannedNutrition;
+  const slots = new Map<string, RoutineItem[]>();
+  for (const item of data.diet) {
+    const key = item.slot + "-" + item.mealType;
+    const group = slots.get(key) ?? [];
+    group.push(item);
+    slots.set(key, group);
+  }
+  const meals = Array.from(slots.values());
+  const completed = data.supplements.filter((i) => i.done).length;
   return (
-    <div className="student-home space-y-6">
-      <header className="student-home-welcome flex flex-wrap items-center justify-between gap-4">
+    <div className="student-home">
+      <header className="student-home-welcome">
         <div>
-          <p className="student-eyebrow">
-            {t("UM DIA DE CADA VEZ", "ONE DAY AT A TIME")}
+          <h1>{t("VÁ E VENÇA", "GO AND WIN")}</h1>
+          <p>
+            {t("Olá", "Hello")} {data.firstName}
           </p>
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-[34px]">
-            {t("Olá", "Hello")}
-            {data.firstName ? `, ${data.firstName}` : ""}
-            <span className="text-yellow-300">.</span>
-          </h1>
-          <p className="mt-2 text-sm text-zinc-400">
-            {t(
-              "Seu cuidado diário, com direção e acompanhamento.",
-              "Your daily care, with guidance and coaching.",
-            )}
-          </p>
+          <time dateTime={data.date}>{date}</time>
         </div>
-        <span className="flex items-center gap-2 rounded-xl border border-white/[0.07] bg-surface px-3 py-2.5 text-[11px] capitalize text-zinc-400">
-          <CalendarDays size={14} className="text-zinc-500" />
-          {date}
-        </span>
+        <div className="day-facts">
+          <Link href={`/${locale}/dieta`}>
+            {t("Refeições", "Meals")}
+            <b>
+              {meals.length
+                ? meals.filter((group) => group.every((i) => i.done)).length +
+                  " / " +
+                  meals.length
+                : "—"}
+            </b>
+          </Link>
+          <Link href={`/${locale}/hidratacao`}>
+            {t("Hidratação", "Hydration")}
+            <b>
+              {data.waterTotal}
+              {data.waterGoal ? " / " + data.waterGoal : ""} ml
+            </b>
+          </Link>
+          <Link href={`/${locale}/dieta`}>
+            {t("Próxima refeição", "Next meal")}
+            <b>{nextMeal?.slot || "—"}</b>
+          </Link>
+        </div>
       </header>
-      <section className="grid gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+      <section className="day-tiles">
         <TodayWorkoutCard locale={locale} userId={userId} />
-        <article className="min-w-0 rounded-[20px] border border-white/[0.07] bg-surface p-5">
-          <h2 className="text-sm font-semibold">
-            {t("Seu dia, no seu ritmo", "Your day, your pace")}
-          </h2>
-          <p className="mb-4 mt-1 text-xs text-zinc-500">
-            {t(
-              "Os próximos cuidados da sua rotina.",
-              "The next steps in your daily routine.",
-            )}
-          </p>
-          <div className="space-y-2.5">
-            {focus(
-              nextMeal,
-              "dieta",
-              !data.diet.length && data.dietGuidance?.length
-                ? t("Seu plano alimentar", "Your meal plan")
-                : t("Próxima refeição pendente", "Next pending meal"),
-              Utensils,
-              data.dietGuidance?.[0]?.kit,
-            )}
-            {focus(
-              nextSupp,
-              "suplementos",
-              t("Suplementação pendente", "Pending supplements"),
-              Pill,
-            )}
+        <Link className="daily-tile" href={`/${locale}/dieta`}>
+          <Flame />
+          <span>{t("Calorias do Dia", "Daily calories")}</span>
+          <strong>
+            {nutrition.calories_kcal
+              ? Math.round(nutrition.calories_kcal).toLocaleString(locale)
+              : "—"}{" "}
+            <em>kcal</em>
+          </strong>
+          <small>
+            {nutrition.calories_kcal
+              ? `P ${Math.round(nutrition.protein_g)} | C ${Math.round(nutrition.carbs_g)} | ${en ? "F" : "G"} ${Math.round(nutrition.fats_g)}`
+              : t("Ver dieta", "View diet")}
+          </small>
+        </Link>
+        <Link className="daily-tile" href={`/${locale}/suplementos`}>
+          <Pill />
+          <span>{t("Protocolo do Dia", "Daily protocol")}</span>
+          <strong>
+            {data.supplements.length
+              ? completed + " / " + data.supplements.length
+              : "—"}
+          </strong>
+          <small>
+            {nextSupp
+              ? nextSupp.slot + " " + nextSupp.name
+              : t("Ver suplementos", "View supplements")}
+          </small>
+        </Link>
+      </section>
+      <section className="grid gap-4 lg:grid-cols-[1.42fr_1fr]">
+        <article className="day-list">
+          <div className="flex items-center justify-between gap-2">
+            <h2>{t("Rotina do Dia", "Daily routine")}</h2>
             <Link
-              href={`/${locale}/hidratacao`}
-              className="flex items-center justify-between rounded-xl border border-blue-400/10 bg-blue-400/[0.04] px-4 py-3 text-xs"
+              href={`/${locale}/dieta`}
+              className="flex items-center text-xs text-zinc-300"
             >
-              <span className="flex items-center gap-2 text-blue-300">
-                <Droplets size={15} />
-                {t("Registrar água", "Log water")}
-              </span>
-              <ArrowRight size={14} className="text-blue-400/60" />
+              {t("Ver completa", "View all")}
+              <ChevronRight size={14} />
             </Link>
           </div>
+          {meals.map((group, index) => (
+            <Link
+              key={group[0].key}
+              href={`/${locale}/dieta`}
+              className="day-row"
+            >
+              <span
+                aria-label={
+                  group.every((i) => i.done)
+                    ? t("Concluída", "Completed")
+                    : t("Pendente", "Pending")
+                }
+              >
+                {group.every((i) => i.done) && <Check size={16} />}
+              </span>
+              {t("Ref.", "Meal")} {index + 1} – {group[0].slot}
+              <small>{group.map((i) => i.name).join(", ")}</small>
+            </Link>
+          ))}
+          {!meals.length && (
+            <Link className="day-row" href={`/${locale}/dieta`}>
+              {data.dietGuidance?.[0]?.kit ||
+                t("Consultar plano alimentar", "View meal plan")}
+              <ChevronRight size={16} />
+            </Link>
+          )}
+          <Link className="day-row" href={`/${locale}/hidratacao`}>
+            <Droplets size={20} />
+            {t("Registrar água", "Log water")}
+            <small>{data.waterTotal} ml</small>
+          </Link>
+        </article>
+        <article className="day-community">
+          <MessageCircle size={22} />
+          <div>
+            <h2>{t("Comunidade Nath Ramos", "Nath Ramos Community")}</h2>
+            <p>
+              {t(
+                "Compartilhe conquistas e acompanhe as novidades da turma.",
+                "Share your progress and see what’s new in the group.",
+              )}
+            </p>
+          </div>
+          <Link href={`/${locale}/comunidade`}>
+            {t("Abrir comunidade", "Open community")}
+            <ChevronRight size={16} />
+          </Link>
         </article>
       </section>
       <RoutineSummary data={{ ...data, locale }} />

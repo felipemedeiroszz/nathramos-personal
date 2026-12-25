@@ -183,9 +183,10 @@ export const studentNavigation: {
     ],
   },
 ];
-export const studentPrimaryPaths = [
-  "dashboard",
-  "treino",
-  "dieta",
-  "progresso",
+export const primaryTabs = [
+  { path: "dashboard", pt: "Início", en: "Home", icon: House },
+  { path: "dieta", pt: "Dieta", en: "Diet", icon: Utensils },
+  { path: "treino", pt: "Treino", en: "Workout", icon: Dumbbell },
+  { path: "suplementos", pt: "Protocolo", en: "Protocol", icon: Pill },
+  { path: "progresso", pt: "Desempenho", en: "Progress", icon: TrendingUp },
 ];

@@ -5,7 +5,10 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useTransition } from "react";
 import { ArrowUpRight, Loader2, LogOut } from "lucide-react";
-import { studentNavigation } from "@/components/student/navigation";
+import {
+  studentNavigation,
+  primaryTabs,
+} from "@/components/student/navigation";
 import { logoutAction } from "@/app/actions/account";
 import { cn } from "@/lib/utils";
 export function Sidebar({ locale }: { locale: string }) {
@@ -14,7 +17,7 @@ export function Sidebar({ locale }: { locale: string }) {
   const [pending, startTransition] = useTransition();
   return (
     <aside
-      className="student-sidebar sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-white/[0.06] bg-[#0e1012] md:flex"
+      className="student-sidebar sticky top-0 hidden h-dvh w-[260px] shrink-0 flex-col border-r border-white/[0.06] bg-[#0e1012] lg:flex"
       aria-label={en ? "Student navigation" : "Navegação do aluno"}
     >
       <Link
@@ -46,34 +49,41 @@ export function Sidebar({ locale }: { locale: string }) {
               {en ? group.en : group.pt}
             </h2>
             <ul className="space-y-1">
-              {group.items.map((item) => {
-                const active =
-                  pathname === `/${locale}/${item.path}` ||
-                  pathname.startsWith(`/${locale}/${item.path}/`);
-                return (
-                  <li key={item.path}>
-                    <Link
-                      href={`/${locale}/${item.path}`}
-                      aria-current={active ? "page" : undefined}
-                      className={cn(
-                        "flex items-center gap-3 rounded-xl px-3 py-3 text-xs font-medium transition-colors",
-                        active
-                          ? "bg-yellow-400/10 text-yellow-300"
-                          : "text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-100",
-                      )}
-                    >
-                      <item.icon size={17} strokeWidth={1.7} />
-                      {en ? item.en : item.pt}
-                      {item.path === "conversas" && (
-                        <MentorshipUnreadBadge side="student" locale={locale} />
-                      )}
-                      {active && item.path !== "conversas" && (
-                        <span className="ml-auto h-1 w-1 rounded-full bg-yellow-400" />
-                      )}
-                    </Link>
-                  </li>
-                );
-              })}
+              {group.items
+                .filter(
+                  (item) => !primaryTabs.some((tab) => tab.path === item.path),
+                )
+                .map((item) => {
+                  const active =
+                    pathname === `/${locale}/${item.path}` ||
+                    pathname.startsWith(`/${locale}/${item.path}/`);
+                  return (
+                    <li key={item.path}>
+                      <Link
+                        href={`/${locale}/${item.path}`}
+                        aria-current={active ? "page" : undefined}
+                        className={cn(
+                          "flex items-center gap-3 rounded-xl px-3 py-3 text-xs font-medium transition-colors",
+                          active
+                            ? "bg-yellow-400/10 text-yellow-300"
+                            : "text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-100",
+                        )}
+                      >
+                        <item.icon size={17} strokeWidth={1.7} />
+                        {en ? item.en : item.pt}
+                        {item.path === "conversas" && (
+                          <MentorshipUnreadBadge
+                            side="student"
+                            locale={locale}
+                          />
+                        )}
+                        {active && item.path !== "conversas" && (
+                          <span className="ml-auto h-1 w-1 rounded-full bg-yellow-400" />
+                        )}
+                      </Link>
+                    </li>
+                  );
+                })}
             </ul>
           </section>
         ))}

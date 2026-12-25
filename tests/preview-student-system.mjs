@@ -847,6 +847,38 @@ try {
           window.__actions.some((a) => a.name === "saveCardioActivityAction"),
         );
       }
+      if (key === "dashboard") {
+        const checkTheme = async (theme) => {
+          await page.locator(`.student-shell[data-theme="${theme}"]`).waitFor();
+          const name = theme === "dark" ? "Tema escuro" : "Tema claro";
+          await page.getByRole("button", { name, pressed: true }).waitFor();
+          if (
+            await page.evaluate(
+              () => document.documentElement.scrollWidth > innerWidth + 1,
+            )
+          )
+            throw Error("Theme overflow " + theme + " " + width);
+        };
+        await checkTheme("light");
+        await page.getByRole("button", { name: "Tema escuro" }).click();
+        await checkTheme("dark");
+        await page.reload();
+        await checkTheme("dark");
+        await page
+          .getByText("Treino A · Membros inferiores", { exact: true })
+          .waitFor();
+        await page.screenshot({ path: resolve(out, "dark-" + width + ".png") });
+        if (
+          views.some(([path]) => path === "dieta") &&
+          (!selected || selected.includes("dieta"))
+        ) {
+          await page.goto(base + "?view=dieta");
+          await checkTheme("dark");
+        }
+        await page.getByRole("button", { name: "Tema claro" }).click();
+        await page.goto(base + "?view=dashboard");
+        await checkTheme("light");
+      }
       if (key === "dashboard" && width === 390) {
         await page
           .getByRole("button", { name: "Mais opções", exact: true })

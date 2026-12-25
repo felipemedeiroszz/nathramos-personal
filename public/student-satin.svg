@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 900" preserveAspectRatio="none">
+<defs>
+<linearGradient id="fold" x2="0" y2="1">
+<stop stop-color="#000"/><stop offset=".48" stop-color="#101010"/><stop offset=".66" stop-color="#393939"/><stop offset=".69" stop-color="#121212"/><stop offset=".8" stop-color="#222"/><stop offset="1"/>
+</linearGradient>
+<filter id="soft"><feGaussianBlur stdDeviation="6"/></filter>
+<path id="wave" d="M-200 450C330 360 215 -85 820 50S1120 100 1650 -150L1650 125C1150 515 1020 315 670 285S240 655 -200 690Z" fill="url(#fold)"/>
+</defs>
+<rect width="100%" height="100%"/>
+<g filter="url(#soft)"><use href="#wave" y="-260"/><use href="#wave"/><use href="#wave" transform="translate(1400 900) rotate(180)"/></g>
+</svg>

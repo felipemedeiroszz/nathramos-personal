@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter, usePathname } from "next/navigation";
@@ -9,6 +9,9 @@ import { MobileBottomNav } from "@/components/shared/MobileBottomNav";
 import { StudentHeader } from "@/components/shared/StudentHeader";
 import { PushNotificationManager } from "@/components/shared/PushNotificationManager";
 import { ShieldAlert, LogOut, Wrench } from "lucide-react";
+
+const themeKey = "nath.student.theme";
+export type StudentTheme = "light" | "dark";
 
 interface MaintenanceInfo {
   active: boolean;
@@ -44,6 +47,28 @@ export function StudentLayoutClient({
   const localeTag = useLocale();
   const router = useRouter();
   const pathname = usePathname();
+  const [theme, setTheme] = useState<StudentTheme>("light");
+  useLayoutEffect(() => {
+    try {
+      if (localStorage.getItem(themeKey) === "dark") setTheme("dark");
+    } catch {
+      // Storage may be disabled in private browsing.
+    }
+    function sync(event: StorageEvent) {
+      if (event.key === themeKey || event.key === null)
+        setTheme(event.newValue === "dark" ? "dark" : "light");
+    }
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, []);
+  function changeTheme(next: StudentTheme) {
+    setTheme(next);
+    try {
+      localStorage.setItem(themeKey, next);
+    } catch {
+      // Keep the selection in memory when persistence is unavailable.
+    }
+  }
   const isAccount =
     pathname === `/${locale}/account` ||
     pathname === `/${locale}/assinatura` ||
@@ -83,7 +108,10 @@ export function StudentLayoutClient({
         : null;
 
     return (
-      <div className="student-shell min-h-dvh flex items-center justify-center p-6 bg-background">
+      <div
+        data-theme={theme}
+        className="student-shell min-h-dvh flex items-center justify-center p-6 bg-background"
+      >
         <div className="w-full max-w-lg rounded-2xl border border-border bg-surface p-8 shadow-lg text-center">
           <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-primary/10 text-primary flex items-center justify-center">
             <Wrench size={28} />
@@ -119,7 +147,10 @@ export function StudentLayoutClient({
 
   if ((!subscriptionAllowed || periodExpired) && !isAccount) {
     return (
-      <div className="student-shell min-h-dvh flex items-center justify-center p-6 bg-background">
+      <div
+        data-theme={theme}
+        className="student-shell min-h-dvh flex items-center justify-center p-6 bg-background"
+      >
         <div className="w-full max-w-lg rounded-2xl border border-border bg-surface p-8 shadow-lg text-center">
           <div className="w-16 h-16 mx-auto mb-4 rounded-full border border-border bg-surface-secondary flex items-center justify-center text-primary">
             <ShieldAlert size={28} />
@@ -159,7 +190,10 @@ export function StudentLayoutClient({
   }
 
   return (
-    <div className="student-shell min-h-dvh bg-background text-text">
+    <div
+      data-theme={theme}
+      className="student-shell min-h-dvh bg-background text-text"
+    >
       <a
         href="#student-main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-xl focus:bg-primary focus:p-3 focus:text-primary-foreground"
@@ -171,6 +205,8 @@ export function StudentLayoutClient({
         <Sidebar locale={locale} />
         <div className="min-w-0 flex-1">
           <StudentHeader
+            theme={theme}
+            onThemeChange={changeTheme}
             locale={locale}
             firstName={firstName}
             photoUrl={photoUrl}
