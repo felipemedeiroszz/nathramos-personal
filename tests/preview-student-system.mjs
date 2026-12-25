@@ -1,4 +1,5 @@
 // Local fixture preview. Actions, realtime and fetch are stubbed; no remote records are changed.
+import { challengeConfig } from "./challenges-fixture.mjs";
 import { build } from "esbuild";
 import ts from "typescript";
 import { mkdir, readFile, writeFile, copyFile } from "node:fs/promises";
@@ -199,7 +200,74 @@ const billing = {
   payments: { rows: [payment], page: 1, total: 1, size: 15, status: "all" },
   operations: [],
 };
+const challenge = {
+  ...challengeConfig(),
+  id: "fixture-challenge",
+  status: "published",
+  participant_count: 0,
+};
+const detail = {
+  challenge,
+  goals: challenge.goals,
+  progress: [],
+  participant_count: 0,
+  winners: [],
+  ranking: [],
+  ranking_count: 0,
+  prizes: [],
+  participant: null,
+  activities: [],
+  points: [],
+  result: null,
+  result_history: [],
+  participants: [],
+  audit: [],
+  my_rank: null,
+};
 const views = [
+  ["mais", "src/app/[locale]/(student)/mais/page.tsx", "default", {}],
+  ["reunioes", "src/app/[locale]/(student)/reunioes/page.tsx", "default", {}],
+  [
+    "mensal",
+    "src/components/student/MonthlyProgress.tsx",
+    "MonthlyProgress",
+    { locale: "pt-BR" },
+  ],
+  [
+    "planos-aluno",
+    "src/components/student/AssignedContentPanel.tsx",
+    "AssignedContentLinks",
+    { locale: "pt-BR", counts: { diet: 2, workout: 1, supplement: 3 } },
+  ],
+
+  [
+    "comunidade",
+    "src/components/community/CommunityFeed.tsx",
+    "CommunityFeed",
+    {
+      locale: "pt-BR",
+      userId: "fixture",
+      initial: { items: [], stories: [], restriction: null },
+    },
+  ],
+  [
+    "desafios",
+    "src/components/challenges/ChallengeList.tsx",
+    "ChallengeList",
+    { locale: "pt-BR", initial: { items: [challenge] } },
+  ],
+  ...["desafios/detalhe", "desafios/vencedores"].map((path) => [
+    path,
+    "src/components/challenges/ChallengeDetail.tsx",
+    "ChallengeDetail",
+    {
+      locale: "pt-BR",
+      userId: "fixture",
+      initial: detail,
+      winnersOnly: path.endsWith("vencedores"),
+    },
+  ]),
+
   [
     "dashboard",
     "src/components/student/StudentHome.tsx",
@@ -480,7 +548,11 @@ const fixtures = views
   )
   .join(",");
 const entry = `import React from 'react';import {createRoot} from 'react-dom/client';import {NextIntlClientProvider} from 'next-intl';import pt from './src/messages/pt-BR.json';import en from './src/messages/en-US.json';import {StudentLayoutClient} from './src/components/shared/StudentLayoutClient';import {StudentPageHeader} from './src/components/student/StudentPageHeader';import {studentNavigation} from './src/components/student/navigation';${imports}
-const params=new URLSearchParams(location.search),locale=params.get('locale')||'pt-BR',key=params.get('view')||'dashboard',views=[${fixtures}],view=views.find(v=>v.path===key)||views[0];window.__path='/'+locale+'/'+(key==='billing-blocked'?'assinatura':key==='blocked'||key==='maintenance'||key==='expired'?'dashboard':key);window.__actions=[];window.__fail=false;window.fetch=async(url)=>new Response(JSON.stringify(String(url).includes('/api/workout/today')?{available:true,program:${JSON.stringify(program)},day:${JSON.stringify(day)},exerciseCount:4,estimatedMinutes:45}:String(url).includes('history')?{sessions:[]}:{}),{status:params.get('fail')==='true'?500:200,headers:{'Content-Type':'application/json'}});if(view.props.data?.date)view.props.data={...view.props.data,locale};if(view.props.locale)view.props.locale=locale;const item=studentNavigation.flatMap(g=>g.items).find(i=>i.path===key);createRoot(document.getElementById('root')).render(<NextIntlClientProvider locale={locale} messages={locale==='en-US'?en:pt} timeZone="America/Sao_Paulo"><StudentLayoutClient locale={locale} firstName="Mariana" subscriptionAllowed={!['blocked','billing-blocked'].includes(key)} accessExpiresAt={key==='expired'?'2020-01-01T12:00:00Z':undefined} maintenance={{active:key==='maintenance',until:null}} onLogout={async()=>{window.__logout=true}}><div className="space-y-6">{key!=='dashboard'&&key!=='account'&&key!=='ebooks'&&!key.includes('billing')&&key!=='assinatura'&&<StudentPageHeader locale={locale} title={item?(locale==='en-US'?item.en:item.pt):key} description={item?(locale==='en-US'?item.descriptionEn:item.description):undefined}/>}<view.Component {...view.props}/></div></StudentLayoutClient></NextIntlClientProvider>);`;
+const params=new URLSearchParams(location.search),locale=params.get('locale')||'pt-BR',key=params.get('view')||'dashboard',views=[${fixtures}],view=views.find(v=>v.path===key)||views[0];window.__path='/'+locale+'/'+(key==='billing-blocked'?'assinatura':key==='blocked'||key==='maintenance'||key==='expired'?'dashboard':key);window.__actions=[];window.__fail=false;window.fetch=async(url)=>new Response(JSON.stringify(String(url).includes('/api/student/monthly-progress')?{month:'2026-12-01',next_due:'2027-01-01',records:[]}:String(url).includes('/api/workout/today')?{available:true,program:${JSON.stringify(program)},day:${JSON.stringify(day)},exerciseCount:4,estimatedMinutes:45}:String(url).includes('history')?{sessions:[]}:String(url).includes('/api/challenges?')?view.props.initial:String(url).includes('/api/community/stories')?[]:{}),{status:params.get('fail')==='true'?500:200,headers:{'Content-Type':'application/json'}});if(view.props.data?.date)view.props.data={...view.props.data,locale};if(view.props.locale)view.props.locale=locale;const item=studentNavigation.flatMap(g=>g.items).find(i=>i.path===key);async function renderView(){
+const isServerPage=['mais','reunioes'].includes(key);
+const content=isServerPage?await view.Component({params:Promise.resolve({locale})}):<view.Component {...view.props}/>;
+createRoot(document.getElementById('root')).render(<NextIntlClientProvider locale={locale} messages={locale==='en-US'?en:pt} timeZone="America/Sao_Paulo"><StudentLayoutClient locale={locale} firstName="Mariana" subscriptionAllowed={!['blocked','billing-blocked'].includes(key)} accessExpiresAt={key==='expired'?'2020-01-01T12:00:00Z':undefined} maintenance={{active:key==='maintenance',until:null}} onLogout={async()=>{window.__logout=true}}><div className="space-y-6">{!isServerPage&&!key.startsWith('desafios')&&key!=='comunidade'&&key!=='dashboard'&&key!=='account'&&key!=='ebooks'&&!key.includes('billing')&&key!=='assinatura'&&<StudentPageHeader locale={locale} title={item?(locale==='en-US'?item.en:item.pt):key} description={item?(locale==='en-US'?item.descriptionEn:item.description):undefined}/>}{content}</div></StudentLayoutClient></NextIntlClientProvider>);}
+renderView();`;
 await build({
   alias: {
     react: resolve("node_modules/next/dist/compiled/react"),
@@ -496,6 +568,26 @@ await build({
     {
       name: "local-fixtures",
       setup(b) {
+        b.onResolve(
+          {
+            filter:
+              /^(next-intl\/server|@\/lib\/auth\/platform|@\/services\/MentorshipService)$/,
+          },
+          (a) => ({ path: a.path, namespace: "fixture-server" }),
+        );
+        b.onLoad({ filter: /.*/, namespace: "fixture-server" }, () => ({
+          loader: "js",
+          resolveDir: process.cwd(),
+          contents: `
+            import pt from './src/messages/pt-BR.json';
+            import en from './src/messages/en-US.json';
+            export const setRequestLocale=()=>{};
+            export const getTranslations=async namespace=>key=>(window.__path.startsWith('/en-US')?en:pt)[namespace][key];
+            export const requireStudentPage=async()=>'fixture';
+            export const MentorshipService={listMeetings:async()=>[]};
+          `,
+        }));
+
         b.onResolve({ filter: /^next\/(link|image|navigation)$/ }, (a) => ({
           path: a.path,
           namespace: "stub",
@@ -519,7 +611,7 @@ await build({
           else if (a.path === "next/image")
             contents = `import React from 'react';export default function Image({fill,priority,...p}){return <img {...p} src={p.src==='/logo.png'?'logo.png':p.src} style={fill?{position:'absolute',width:'100%',height:'100%',objectFit:'contain'}:undefined}/>} `;
           else if (a.path === "next/navigation")
-            contents = `export const useRouter=()=>({push:url=>window.__navigation=url,refresh:()=>{window.__refresh=(window.__refresh||0)+1}});export const usePathname=()=>window.__path;export const useParams=()=>({locale:new URLSearchParams(location.search).get('locale')||'pt-BR'});export const useSearchParams=()=>new URLSearchParams();`;
+            contents = `export const notFound=()=>{throw Error("Not found")};export const useRouter=()=>({push:url=>window.__navigation=url,refresh:()=>{window.__refresh=(window.__refresh||0)+1}});export const usePathname=()=>window.__path;export const useParams=()=>({locale:new URLSearchParams(location.search).get('locale')||'pt-BR'});export const useSearchParams=()=>new URLSearchParams();`;
           else if (a.path === "forms")
             contents = `export const useFormState=()=>[null,()=>{}];export const useFormStatus=()=>({pending:false});`;
           else if (a.path.includes("supabase"))
@@ -551,14 +643,21 @@ execFileSync(
   ],
   { stdio: "pipe" },
 );
-await copyFile(
+for (const asset of ["student-satin.svg", "login-desktop-fundo.png"]) {
+  await copyFile("public/" + asset, resolve(out, asset));
+}
+const studentCss = await readFile(
   "src/app/[locale]/(student)/student.css",
+  "utf8",
+);
+await writeFile(
   resolve(out, "student.css"),
+  studentCss.replaceAll('url("/', 'url("./'),
 );
 await copyFile("src/app/[locale]/admin/admin.css", resolve(out, "admin.css"));
 await writeFile(
   resolve(out, "index.html"),
-  '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="admin.css"><link rel="stylesheet" href="student.css"></head><body style="--font-inter:Arial;font-family:Arial"><div id="root"></div><script src="app.js"></script></body></html>',
+  '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="admin.css"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="student.css"></head><body style="--font-inter:Arial;font-family:Arial"><div id="root"></div><script src="app.js"></script></body></html>',
 );
 const browser = await chromium.launch({ headless: true, channel: "chrome" });
 const base = "file:///" + resolve(out, "index.html").replaceAll("\\", "/");
@@ -574,6 +673,28 @@ try {
       page.on("pageerror", (e) => errors.push(e.message));
       await page.goto(base + "?view=" + key);
       await page.waitForSelector("h1:visible,h2:visible");
+      if (
+        process.env.STUDENT_THEME_PREVIEWS &&
+        (await page.locator(".student-theme").count())
+      ) {
+        for (const [button, theme] of [
+          ["Tema claro", "claro"],
+          ["Tema escuro", "escuro"],
+        ]) {
+          await page.getByRole("button", { name: button }).click();
+          await page
+            .getByRole("button", { name: button, pressed: true })
+            .waitFor();
+          await page.screenshot({
+            path: resolve(
+              out,
+              "themes",
+              width + "-" + key.replaceAll("/", "-") + "-" + theme + ".png",
+            ),
+          });
+        }
+        await page.getByRole("button", { name: "Tema claro" }).click();
+      }
       if (key === "expired")
         await page
           .getByText("Assinatura bloqueada", { exact: false })
@@ -878,6 +999,21 @@ try {
         await page.getByRole("button", { name: "Tema claro" }).click();
         await page.goto(base + "?view=dashboard");
         await checkTheme("light");
+      }
+      if (
+        (await page.locator(".student-theme").count()) &&
+        key !== "dashboard"
+      ) {
+        await page.getByRole("button", { name: "Tema escuro" }).click();
+        await page.locator('.student-shell[data-theme="dark"]').waitFor();
+        if (
+          await page.evaluate(
+            () => document.documentElement.scrollWidth > innerWidth + 1,
+          )
+        )
+          throw Error("Dark overflow " + key + " " + width);
+        await page.getByRole("button", { name: "Tema claro" }).click();
+        await page.locator('.student-shell[data-theme="light"]').waitFor();
       }
       if (key === "dashboard" && width === 390) {
         await page

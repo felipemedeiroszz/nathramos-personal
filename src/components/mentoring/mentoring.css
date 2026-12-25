@@ -1,15 +1,16 @@
 .mentor-chat {
-  background: #101518;
-  color: #f4f4f5;
+  background: var(--student-panel, #101518);
+  color: var(--student-ink, #f4f4f5);
   isolation: isolate;
 }
 .mentor-chat-header {
-  background: #12181b;
-  border-color: #ffffff0d;
+  background: var(--student-panel, #12181b);
+  border-color: var(--student-line, #ffffff0d);
 }
 .mentor-chat-messages {
   background:
-    radial-gradient(ellipse at 0 0, #facc1503, transparent 70%), #0d1215;
+    radial-gradient(ellipse at 0 0, #facc1503, transparent 70%),
+    var(--student-field, #0d1215);
   overscroll-behavior-y: contain;
   scrollbar-width: thin;
   scrollbar-color: #ffffff20 transparent;
@@ -19,18 +20,18 @@
   overflow-wrap: anywhere;
 }
 .mentor-chat .mentor-bubble.bg-primary {
-  background: #facc15;
-  color: #181c0b;
+  background: var(--student-accent, #facc15);
+  color: var(--student-on-accent, #181c0b);
 }
 .mentor-composer {
-  background: #12181b;
-  border-color: #ffffff0d;
+  background: var(--student-panel, #12181b);
+  border-color: var(--student-line, #ffffff0d);
   padding-bottom: max(16px, env(safe-area-inset-bottom));
 }
 .mentor-composer textarea {
   border-radius: 14px;
-  background: #080d10;
-  border-color: #ffffff14;
+  background: var(--student-field, #080d10);
+  border-color: var(--student-line, #ffffff14);
   min-height: 64px;
   max-height: 140px;
   font-size: 16px;
@@ -56,9 +57,9 @@
   grid-template-columns: repeat(6, 40px);
   gap: 2px;
   padding: 10px;
-  border: 1px solid #ffffff1a;
+  border: 1px solid var(--student-line, #ffffff1a);
   border-radius: 16px;
-  background: #1b2429;
+  background: var(--student-panel, #1b2429);
   box-shadow: 0 12px 40px #00000055;
 }
 .mentoring-public .mentoring-hero {
