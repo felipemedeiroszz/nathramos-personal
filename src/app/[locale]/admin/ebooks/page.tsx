@@ -1,3 +1,4 @@
+import { PrivateEbooks } from "@/components/admin/content/PrivateEbooks";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { getAdminDataPage } from "@/lib/admin/data-page";
 import { AdminDataControls } from "@/components/admin/AdminDataControls";
@@ -92,6 +93,7 @@ export default async function AdminEbooksPage(
         <p className="text-sm md:text-base text-text-secondary">{subtitle}</p>
       </AdminPageHeader>
 
+      <PrivateEbooks locale={locale} />
       <AdminDataControls
         params={pageParams}
         total={dataPage.total}

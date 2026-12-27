@@ -823,7 +823,7 @@ export type StudentEbook = Pick<
   | "categories_pt"
   | "categories_en"
   | "author"
-> & { accessible: boolean; has_content: boolean };
+> & { accessible: boolean; has_content: boolean; privatePdf?: boolean };
 
 // Ebook types
 export interface EbookRow {

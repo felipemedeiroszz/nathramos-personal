@@ -23,6 +23,7 @@ import { PixDisplay } from "@/components/shared/PixDisplay";
 import {
   Book,
   BookOpen,
+  Download,
   Search,
   Sparkles,
   ExternalLink,
@@ -334,7 +335,7 @@ export function EbookLibraryClient({
                   <div className="h-32 relative">
                     {renderCover(ebook, ACCENTS[index % ACCENTS.length])}
                     <div className="absolute top-3 right-3 flex gap-2">
-                      {ebook.is_free ? (
+                      {ebook.privatePdf ? <Badge variant="success">{L("Privado","Private")}</Badge> : ebook.is_free ? (
                         <Badge variant="success">{L("Grátis", "Free")}</Badge>
                       ) : (
                         <Badge variant="success">
@@ -374,7 +375,13 @@ export function EbookLibraryClient({
                       )}
                     </div>
                     <div className="mt-auto pt-1">
-                      {ebook.has_content ? (
+                      {ebook.privatePdf ? (
+                        <Button asChild size="sm" className="w-full gap-2">
+                          <a href={`/api/ebooks/private/${ebook.id}`} download>
+                            <Download size={15} />{L("Baixar PDF","Download PDF")}
+                          </a>
+                        </Button>
+                      ) : ebook.has_content ? (
                         <Button
                           asChild
                           size="sm"
