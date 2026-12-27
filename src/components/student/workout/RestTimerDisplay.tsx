@@ -263,16 +263,16 @@ export function RestTimerDisplay({
               {formatTime(remaining)}
             </span>
             <span className="text-xs uppercase tracking-wider text-text-secondary">
-              {finished ? "Concluido" : "Descanso"}
+              {finished ? "Concluído" : "Descanso"}
             </span>
           </div>
         </div>
         <div className="flex-1 min-w-0">
           <div className="text-sm font-semibold text-text mb-1">
-            {finished ? "Descanso finalizado. Proxima serie!" : "Cronometro de descanso"}
+            {finished ? "Descanso finalizado. Próxima série!" : "Cronômetro de descanso"}
           </div>
           <div className="text-xs text-text-secondary mb-3">
-            Quando o tempo acabar, tocara um aviso sonoro e o dispositivo vibrara.
+            Quando o tempo acabar, o app tentará emitir um som e vibrar, se o dispositivo permitir.
           </div>
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" size="sm" onClick={toggle}>

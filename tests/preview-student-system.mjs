@@ -912,7 +912,7 @@ try {
         await page.getByLabel("Minutos realizados", { exact: true }).fill("25");
         await page
           .getByRole("button", {
-            name: "Finalizar sessao de treino",
+            name: "Finalizar sessão de treino",
             exact: true,
           })
           .click();

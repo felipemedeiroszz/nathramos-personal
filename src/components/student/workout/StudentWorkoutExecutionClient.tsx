@@ -228,7 +228,7 @@ export function StudentWorkoutExecutionClient({
       if (res.success) {
         updateSet(wex.id, idx, { logged: true });
         notifyDataChanged();
-        setToast({ type: "ok", msg: `Serie ${set_number} registrada.` });
+        setToast({ type: "ok", msg: `Série ${set_number} registrada.` });
         setTimeout(() => setToast(null), 2000);
         const restSec = wex.rest_seconds ?? 60;
         if (restSec > 0) {
@@ -237,7 +237,7 @@ export function StudentWorkoutExecutionClient({
       } else {
         setToast({
           type: "err",
-          msg: res.message || "Falha ao registrar serie.",
+          msg: res.message || "Falha ao registrar série.",
         });
         setTimeout(() => setToast(null), 3500);
       }
@@ -289,12 +289,12 @@ export function StudentWorkoutExecutionClient({
         notifyDataChanged();
         setToast({
           type: "ok",
-          msg: "Sessao de treino finalizada com sucesso!",
+          msg: "Sessão de treino finalizada com sucesso!",
         });
       } else {
         setToast({
           type: "err",
-          msg: res.message || "Falha ao finalizar sessao.",
+          msg: res.message || "Falha ao finalizar sessão.",
         });
         setTimeout(() => setToast(null), 3500);
       }
@@ -728,7 +728,7 @@ export function StudentWorkoutExecutionClient({
             ) : (
               <Check size={18} className="mr-2" />
             )}
-            {completing ? "Finalizando..." : "Finalizar sessao de treino"}
+            {completing ? "Finalizando..." : "Finalizar sessão de treino"}
           </Button>
         </CardContent>
       </Card>
