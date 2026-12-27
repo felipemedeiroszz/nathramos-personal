@@ -15,7 +15,10 @@ import { Avatar } from "@/components/ui/Avatar";
 import { NotificationBell } from "@/components/shared/NotificationBell";
 import { adminNavigation } from "@/components/admin/navigation";
 
+import { PanelThemeSwitch, type PanelTheme } from "./PanelTheme";
 interface AdminHeaderProps {
+  theme: PanelTheme;
+  onThemeChange: (next: PanelTheme) => void;
   locale: string;
   firstName?: string | null;
   lastName?: string | null;
@@ -28,6 +31,8 @@ interface AdminHeaderProps {
   sidebarOpen?: boolean;
 }
 export function AdminHeader({
+  theme,
+  onThemeChange,
   locale,
   firstName,
   lastName,
@@ -82,8 +87,8 @@ export function AdminHeader({
     };
   }, [userOpen]);
   return (
-    <header className="sticky top-0 z-40 border-b border-white/[0.07] bg-[#0c0d0f]/95 backdrop-blur-xl">
-      <div className="flex h-[72px] items-center gap-3 px-4 lg:px-8">
+    <header className="admin-topbar sticky top-2 z-40">
+      <div className="flex items-center gap-1 px-2 sm:gap-3 lg:px-4">
         <button
           aria-label={en ? "Open navigation" : "Abrir navegação"}
           aria-expanded={sidebarOpen}
@@ -129,7 +134,12 @@ export function AdminHeader({
             </span>
           )}
         </nav>
-        <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-3">
+        <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
+          <PanelThemeSwitch
+            en={en}
+            theme={theme}
+            onThemeChange={onThemeChange}
+          />
           <button
             onClick={onSearch}
             aria-label={
@@ -138,14 +148,14 @@ export function AdminHeader({
             className="flex items-center gap-2 rounded-lg border border-white/[0.08] px-2.5 py-2 text-xs text-zinc-500 transition hover:border-white/20 hover:text-white"
           >
             <Search size={15} />
-            <span className="hidden lg:inline">
+            <span className="hidden xl:inline">
               {en ? "Search pages" : "Buscar páginas"}
             </span>
-            <kbd className="hidden rounded border border-white/10 px-1 text-[9px] lg:block">
+            <kbd className="hidden rounded border border-white/10 px-1 text-[9px] xl:block">
               Ctrl K
             </kbd>
           </button>
-          <label className="hidden items-center gap-1 text-zinc-500 sm:flex">
+          <label className="hidden items-center gap-1 text-zinc-500 lg:flex">
             <Globe2 size={14} />
             <select
               aria-label={en ? "Language" : "Idioma"}

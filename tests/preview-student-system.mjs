@@ -675,7 +675,7 @@ try {
       await page.waitForSelector("h1:visible,h2:visible");
       if (
         process.env.STUDENT_THEME_PREVIEWS &&
-        (await page.locator(".student-theme").count())
+        (await page.locator(".panel-theme").count())
       ) {
         for (const [button, theme] of [
           ["Tema claro", "claro"],
@@ -1000,10 +1000,7 @@ try {
         await page.goto(base + "?view=dashboard");
         await checkTheme("light");
       }
-      if (
-        (await page.locator(".student-theme").count()) &&
-        key !== "dashboard"
-      ) {
+      if ((await page.locator(".panel-theme").count()) && key !== "dashboard") {
         await page.getByRole("button", { name: "Tema escuro" }).click();
         await page.locator('.student-shell[data-theme="dark"]').waitFor();
         if (

@@ -2,14 +2,14 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { Menu, Sun, Moon, Globe2, ChevronDown } from "lucide-react";
+import { Menu, Globe2, ChevronDown } from "lucide-react";
 import { useState, useEffect } from "react";
 import { MaisDrawer } from "./MaisDrawer";
 import { StudentTabs } from "./MobileBottomNav";
 import { MentorshipUnreadBadge } from "./MentorshipUnreadBadge";
 import { NotificationBell } from "./NotificationBell";
 import { Avatar } from "@/components/ui/Avatar";
-import type { StudentTheme } from "./StudentLayoutClient";
+import { PanelThemeSwitch, type PanelTheme } from "./PanelTheme";
 export function StudentHeader({
   theme,
   onThemeChange,
@@ -17,8 +17,8 @@ export function StudentHeader({
   firstName,
   photoUrl,
 }: {
-  theme: StudentTheme;
-  onThemeChange: (theme: StudentTheme) => void;
+  theme: PanelTheme;
+  onThemeChange: (theme: PanelTheme) => void;
   locale: string;
   firstName?: string | null;
   photoUrl?: string | null;
@@ -47,28 +47,11 @@ export function StudentHeader({
           <span className="truncate">Nath Ramos</span>
         </Link>
         <div className="student-tools flex shrink-0 items-center gap-2">
-          <div
-            className="student-theme"
-            role="group"
-            aria-label={en ? "App theme" : "Tema do app"}
-          >
-            <button
-              type="button"
-              aria-label={en ? "Dark theme" : "Tema escuro"}
-              aria-pressed={theme === "dark"}
-              onClick={() => onThemeChange("dark")}
-            >
-              <Moon size={19} />
-            </button>
-            <button
-              type="button"
-              aria-label={en ? "Light theme" : "Tema claro"}
-              aria-pressed={theme === "light"}
-              onClick={() => onThemeChange("light")}
-            >
-              <Sun size={19} />
-            </button>
-          </div>
+          <PanelThemeSwitch
+            en={en}
+            theme={theme}
+            onThemeChange={onThemeChange}
+          />
           <label className="hidden items-center gap-1.5 text-zinc-500 xl:flex">
             <Globe2 size={14} />
             <select

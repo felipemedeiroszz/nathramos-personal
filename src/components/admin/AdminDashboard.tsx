@@ -58,7 +58,7 @@ type Props = {
   payments: { name: string; value: string; status: string; date: string }[];
 };
 const colors = [
-  "#facc15",
+  "hsl(var(--primary))",
   "#60a5fa",
   "#fb923c",
   "#a78bfa",
@@ -66,14 +66,15 @@ const colors = [
   "#f87171",
   "#2dd4bf",
 ];
-const panel = "min-w-0 rounded-2xl border border-white/[0.08] bg-[#101113]";
+const panel =
+  "admin-panel min-w-0 rounded-2xl border border-white/[0.08] bg-[#101113]";
 const control =
   "inline-flex items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/[0.025] px-3 py-2 text-xs text-zinc-300 transition hover:bg-white/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-yellow-400";
 const tooltip = {
-  background: "#18191c",
+  background: "hsl(var(--surface))",
   border: "1px solid #343438",
   borderRadius: 12,
-  color: "#fafafa",
+  color: "hsl(var(--text))",
   fontSize: 12,
 };
 
@@ -174,8 +175,8 @@ export function AdminDashboard({
   ];
 
   return (
-    <div className="space-y-6 text-zinc-100 [font-variant-numeric:tabular-nums]">
-      <header className="flex flex-wrap items-start justify-between gap-4">
+    <div className="admin-dashboard space-y-6 text-zinc-100 [font-variant-numeric:tabular-nums]">
+      <header className="admin-hero">
         <div>
           <div className="mb-2 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-zinc-500">
             <span className="h-1.5 w-1.5 rounded-full bg-yellow-400" />
@@ -376,19 +377,19 @@ export function AdminDashboard({
                         >
                           <stop
                             offset="0%"
-                            stopColor="#facc15"
+                            stopColor="hsl(var(--primary))"
                             stopOpacity={0.25}
                           />
                           <stop
                             offset="100%"
-                            stopColor="#facc15"
+                            stopColor="hsl(var(--primary))"
                             stopOpacity={0}
                           />
                         </linearGradient>
                       </defs>
                       <CartesianGrid
                         vertical={false}
-                        stroke="#27272a"
+                        stroke="hsl(var(--border))"
                         strokeDasharray="3 5"
                       />
                       <XAxis
@@ -396,13 +397,19 @@ export function AdminDashboard({
                         tickFormatter={monthLabel}
                         axisLine={false}
                         tickLine={false}
-                        tick={{ fill: "#71717a", fontSize: 10 }}
+                        tick={{
+                          fill: "hsl(var(--text-secondary))",
+                          fontSize: 10,
+                        }}
                         minTickGap={22}
                       />
                       <YAxis
                         axisLine={false}
                         tickLine={false}
-                        tick={{ fill: "#71717a", fontSize: 10 }}
+                        tick={{
+                          fill: "hsl(var(--text-secondary))",
+                          fontSize: 10,
+                        }}
                         tickFormatter={(v) =>
                           new Intl.NumberFormat(locale, {
                             notation: "compact",
@@ -421,7 +428,7 @@ export function AdminDashboard({
                       <Area
                         dataKey="value"
                         type="monotone"
-                        stroke="#facc15"
+                        stroke="hsl(var(--primary))"
                         strokeWidth={2.5}
                         fill="url(#dashboard-revenue)"
                       />
@@ -480,7 +487,7 @@ export function AdminDashboard({
                         </Pie>
                         <Tooltip
                           contentStyle={tooltip}
-                          itemStyle={{ color: "#fafafa" }}
+                          itemStyle={{ color: "hsl(var(--text))" }}
                         />
                       </PieChart>
                     </ResponsiveContainer>
@@ -535,7 +542,7 @@ export function AdminDashboard({
                     <BarChart data={growth} barGap={4}>
                       <CartesianGrid
                         vertical={false}
-                        stroke="#27272a"
+                        stroke="hsl(var(--border))"
                         strokeDasharray="3 5"
                       />
                       <XAxis
@@ -543,14 +550,20 @@ export function AdminDashboard({
                         tickFormatter={monthLabel}
                         axisLine={false}
                         tickLine={false}
-                        tick={{ fill: "#71717a", fontSize: 10 }}
+                        tick={{
+                          fill: "hsl(var(--text-secondary))",
+                          fontSize: 10,
+                        }}
                       />
                       <YAxis
                         allowDecimals={false}
                         axisLine={false}
                         tickLine={false}
                         width={30}
-                        tick={{ fill: "#71717a", fontSize: 10 }}
+                        tick={{
+                          fill: "hsl(var(--text-secondary))",
+                          fontSize: 10,
+                        }}
                       />
                       <Tooltip
                         contentStyle={tooltip}
@@ -560,7 +573,7 @@ export function AdminDashboard({
                       <Bar
                         name={t("Novos alunos", "New students")}
                         dataKey="students"
-                        fill="#facc15"
+                        fill="hsl(var(--primary))"
                         radius={[4, 4, 0, 0]}
                         maxBarSize={20}
                       />

@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AdminSidebar } from "@/components/shared/AdminSidebar";
+import { usePanelTheme } from "./PanelTheme";
 import { AdminHeader } from "@/components/shared/AdminHeader";
 import { AdminCommandMenu } from "@/components/admin/AdminCommandMenu";
 import { useDialogFocus } from "@/components/ui/useDialogFocus";
@@ -24,6 +25,7 @@ export function AdminLayoutClient({
   onLogout,
   children,
 }: AdminLayoutClientProps) {
+  const { theme, changeTheme } = usePanelTheme("admin");
   const router = useRouter(),
     pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(false),
@@ -55,7 +57,10 @@ export function AdminLayoutClient({
     router.push(`/${segments.join("/")}${window.location.search}`);
   };
   return (
-    <div className="admin-shell min-h-dvh bg-background text-text">
+    <div
+      data-theme={theme}
+      className="admin-shell min-h-dvh bg-background text-text"
+    >
       <a
         href="#admin-main"
         className="sr-only fixed left-4 top-4 z-[100] rounded-lg bg-primary p-3 text-sm text-primary-foreground focus:not-sr-only"
@@ -99,6 +104,8 @@ export function AdminLayoutClient({
         )}
         <div className="flex min-w-0 flex-1 flex-col">
           <AdminHeader
+            theme={theme}
+            onThemeChange={changeTheme}
             locale={locale}
             firstName={firstName}
             lastName={lastName}

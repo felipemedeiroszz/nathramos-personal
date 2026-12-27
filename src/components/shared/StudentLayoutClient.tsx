@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter, usePathname } from "next/navigation";
@@ -10,8 +10,7 @@ import { StudentHeader } from "@/components/shared/StudentHeader";
 import { PushNotificationManager } from "@/components/shared/PushNotificationManager";
 import { ShieldAlert, LogOut, Wrench } from "lucide-react";
 
-const themeKey = "nath.student.theme";
-export type StudentTheme = "light" | "dark";
+import { usePanelTheme } from "./PanelTheme";
 
 interface MaintenanceInfo {
   active: boolean;
@@ -47,28 +46,7 @@ export function StudentLayoutClient({
   const localeTag = useLocale();
   const router = useRouter();
   const pathname = usePathname();
-  const [theme, setTheme] = useState<StudentTheme>("light");
-  useLayoutEffect(() => {
-    try {
-      if (localStorage.getItem(themeKey) === "dark") setTheme("dark");
-    } catch {
-      // Storage may be disabled in private browsing.
-    }
-    function sync(event: StorageEvent) {
-      if (event.key === themeKey || event.key === null)
-        setTheme(event.newValue === "dark" ? "dark" : "light");
-    }
-    window.addEventListener("storage", sync);
-    return () => window.removeEventListener("storage", sync);
-  }, []);
-  function changeTheme(next: StudentTheme) {
-    setTheme(next);
-    try {
-      localStorage.setItem(themeKey, next);
-    } catch {
-      // Keep the selection in memory when persistence is unavailable.
-    }
-  }
+  const { theme, changeTheme } = usePanelTheme("student");
   const isAccount =
     pathname === `/${locale}/account` ||
     pathname === `/${locale}/assinatura` ||

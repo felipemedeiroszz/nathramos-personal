@@ -21,6 +21,40 @@ const base = {
 };
 const views = [
   [
+    "dashboard",
+    "src/components/admin/AdminDashboard.tsx",
+    "AdminDashboard",
+    {
+      currency: "BRL",
+      updatedAt: "2026-12-20T12:00:00Z",
+      workQueue: null,
+      metrics: {
+        totalStudents: 85,
+        activeStudents: 68,
+        pendingStudents: 9,
+        pastDueStudents: 5,
+        blockedStudents: 3,
+        monthlyRevenue: 12700,
+        activeSubscriptions: 68,
+        monthlyCancellations: 2,
+      },
+      revenue: [6800, 7600, 7100, 9800, 10400, 12700].map((value, i) => ({
+        name: ["Jul", "Ago", "Set", "Out", "Nov", "Dez"][i],
+        value,
+      })),
+      statuses: [
+        { name: "Ativos", value: 68 },
+        { name: "Pendentes", value: 9 },
+        { name: "Outros", value: 8 },
+      ],
+      plans: [],
+      growth: [],
+      payments: [],
+    },
+    "overview",
+  ],
+
+  [
     "treinos",
     "src/app/[locale]/admin/treinos/OwnExercisesClient.tsx",
     "OwnExercisesClient",
@@ -277,7 +311,7 @@ const fixtures = views
   )
   .join(",");
 const entry = `import React from 'react';import {createRoot} from 'react-dom/client';import {NextIntlClientProvider} from 'next-intl';import pt from './src/messages/pt-BR.json';import en from './src/messages/en-US.json';import {AdminLayoutClient} from './src/components/shared/AdminLayoutClient';import {AdminPageHeader} from './src/components/admin/AdminPageHeader';import {Button} from './src/components/ui/Button';import {Modal,ModalTitle} from './src/components/ui/Modal';import {Input} from './src/components/ui/Input';import {navigationForRole} from './src/components/admin/navigation';${imports}
-const params=new URLSearchParams(location.search),locale=params.get('locale')||'pt-BR',role=params.get('role')||'admin';const views=[${fixtures}];const view=views.find(v=>v.path===(params.get('view')||'alimentos'))||views[0];window.__path='/'+locale+'/admin/'+view.path;const title=navigationForRole(role).flatMap(g=>g.items).find(i=>i.path===view.path);if(view.path==='financeiro')view.props.overview=new Proxy(view.props.overview,{get:(target,key)=>target[key]??0});function Demo(){const[open,setOpen]=React.useState(false);return <NextIntlClientProvider locale={locale} messages={locale==='en-US'?en:pt} timeZone="America/Sao_Paulo"><AdminLayoutClient locale={locale} role={role} firstName="Nath" lastName="Ramos" onLogout={()=>{window.__logout=true}}><div className="space-y-6"><AdminPageHeader locale={locale} section={view.section}><h1>{title?(locale==='en-US'?title.en:title.pt):view.path}</h1><p>Organize sua operação e acompanhe cada detalhe em um só lugar.</p></AdminPageHeader><view.Component {...view.props} locale={locale}/><Button variant="outline" onClick={()=>setOpen(true)}>Abrir modal de verificação</Button><Modal isOpen={open} onClose={()=>setOpen(false)} aria-label="Verificação do formulário"><ModalTitle>Revisar informações</ModalTitle><label className="mt-4 block text-xs">Nome<Input aria-label="Nome no modal" /></label><div className="mt-5 flex justify-end"><Button onClick={()=>setOpen(false)}>Concluir</Button></div></Modal></div></AdminLayoutClient></NextIntlClientProvider>}createRoot(document.getElementById('root')).render(<Demo/>);`;
+const params=new URLSearchParams(location.search),locale=params.get('locale')||'pt-BR',role=params.get('role')||'admin';const views=[${fixtures}];const view=views.find(v=>v.path===(params.get('view')||'alimentos'))||views[0];window.__path='/'+locale+'/admin/'+view.path;const title=navigationForRole(role).flatMap(g=>g.items).find(i=>i.path===view.path);if(view.path==='financeiro')view.props.overview=new Proxy(view.props.overview,{get:(target,key)=>target[key]??0});function Demo(){const[open,setOpen]=React.useState(false);return <NextIntlClientProvider locale={locale} messages={locale==='en-US'?en:pt} timeZone="America/Sao_Paulo"><AdminLayoutClient locale={locale} role={role} firstName="Nath" lastName="Ramos" onLogout={()=>{window.__logout=true}}><div className="space-y-6">{view.path!=='dashboard'&&<AdminPageHeader locale={locale} section={view.section}><h1>{title?(locale==='en-US'?title.en:title.pt):view.path}</h1><p>Organize sua operação e acompanhe cada detalhe em um só lugar.</p></AdminPageHeader>}<view.Component {...view.props} locale={locale}/><Button variant="outline" onClick={()=>setOpen(true)}>Abrir modal de verificação</Button><Modal isOpen={open} onClose={()=>setOpen(false)} aria-label="Verificação do formulário"><ModalTitle>Revisar informações</ModalTitle><label className="mt-4 block text-xs">Nome<Input aria-label="Nome no modal" /></label><div className="mt-5 flex justify-end"><Button onClick={()=>setOpen(false)}>Concluir</Button></div></Modal></div></AdminLayoutClient></NextIntlClientProvider>}createRoot(document.getElementById('root')).render(<Demo/>);`;
 await build({
   alias: {
     react: resolve("node_modules/next/dist/compiled/react"),
@@ -336,12 +370,17 @@ execFileSync(
 );
 await writeFile(
   resolve(out, "admin.css"),
-  await readFile("src/app/[locale]/admin/admin.css"),
+  (await readFile("src/app/[locale]/admin/admin.css", "utf8")).replaceAll(
+    'url("/',
+    'url("./',
+  ),
 );
 await writeFile(
   resolve(out, "index.html"),
   '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="admin.css"></head><body style="--font-inter:Arial;font-family:Arial"><div id="root"></div><script src="app.js"></script></body></html>',
 );
+for (const asset of ["student-satin.svg", "login-desktop-fundo.png"])
+  await copyFile("public/" + asset, resolve(out, asset));
 const browser = await chromium.launch({ headless: true, channel: "chrome" });
 try {
   for (const width of [1440, 390]) {
@@ -387,6 +426,37 @@ try {
           path: resolve(out, path + "-" + width + ".png"),
           fullPage: true,
         });
+      for (const [theme, name] of [
+        ["light", "Tema claro"],
+        ["dark", "Tema escuro"],
+      ]) {
+        await page.getByRole("button", { name }).click();
+        if (theme === "dark" && path === "dashboard") await page.reload();
+        await page.locator(`.admin-shell[data-theme="${theme}"]`).waitFor();
+        await page.getByRole("button", { name, pressed: true }).waitFor();
+        await page.evaluate(async () => {
+          await Promise.allSettled(
+            document
+              .getAnimations()
+              .filter((animation) => animation instanceof CSSTransition)
+              .map((animation) => animation.finished),
+          );
+        });
+        if (
+          await page.evaluate(
+            () => document.documentElement.scrollWidth > innerWidth,
+          )
+        )
+          throw Error(path + " " + theme + " overflow");
+        if (path === "dashboard" || process.env.ADMIN_PREVIEWS)
+          await page.screenshot({
+            path: resolve(
+              out,
+              `${path.replaceAll("/", "-")}-${width}-${theme}.png`,
+            ),
+          });
+      }
+      await page.getByRole("button", { name: "Tema claro" }).click();
       if (path === "notificacoes") {
         const first = page.getByRole("tab").first();
         await first.focus();

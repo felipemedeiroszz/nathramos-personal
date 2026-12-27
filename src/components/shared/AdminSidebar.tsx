@@ -33,7 +33,7 @@ export function AdminSidebar({
   return (
     <aside
       className={cn(
-        "flex h-dvh w-64 shrink-0 flex-col border-r border-white/[0.07] bg-[#0c0d0f]",
+        "admin-sidebar flex h-dvh w-64 shrink-0 flex-col border-r border-white/[0.07] bg-[#0c0d0f]",
         isMobile ? "relative" : "sticky top-0",
       )}
       aria-label={en ? "Admin navigation" : "Navegação administrativa"}
