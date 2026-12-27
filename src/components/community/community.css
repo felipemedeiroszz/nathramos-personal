@@ -339,9 +339,13 @@
 }
 .community-filters {
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
   gap: 10px;
   font-size: 12px;
+}
+.community-filters :is(label, input) {
+  min-width: 0;
+  max-width: 100%;
 }
 .community-filters button {
   grid-column: 1/-1;
@@ -415,9 +419,6 @@
   }
   .community-reactions button > span:nth-child(2) {
     display: none;
-  }
-  .community-filters {
-    grid-template-columns: 1fr 1fr;
   }
   .community-filters label:first-child {
     grid-column: 1/-1;
