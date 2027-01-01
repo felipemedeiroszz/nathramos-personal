@@ -139,3 +139,54 @@ test("evolução separa exercícios, mantém sessões no mesmo dia, drops, carga
   );
   assert.equal(b.sessions[0].kg, null);
 });
+
+test("gráficos de A a F com duas sessões no mesmo dia preservam todas as séries e mostram a evolução em ordem", () => {
+  const { exerciseProgress } = loadTs("src/lib/student/exerciseProgress.ts");
+  const rows = Array.from("ABCDEF", (letter, i) =>
+    [1, 0].map((round) => ({
+      completed_at: `2027-01-01T1${round}:00:00Z`,
+      completedDay: "2027-01-01",
+      sets: [0, 1, 2].map((j) => ({
+        exercise_id: letter,
+        exercise: { name_pt: letter },
+        completed: true,
+        set_number: j + 1,
+        weight_kg: 5 * (i + 1) + 2 * round + j,
+        reps_done: round ? [12, 11, 9][j] : 10,
+      })),
+    })),
+  ).flat();
+  const items = exerciseProgress(rows, "pt-BR");
+  assert.equal(items.length, 6);
+  assert.equal(historyTotals(rows).reps, 372);
+  for (const [i, item] of items.entries()) {
+    const base = 5 * (i + 1);
+    assert.equal(item.id, "ABCDEF"[i]);
+    assert.deepEqual(
+      item.sessions.map((p) => [p.kg, p.reps]),
+      [
+        [base + 2, 30],
+        [base + 4, 32],
+      ],
+    );
+    assert.deepEqual(
+      item.sets.map((p) => p.kg - base),
+      [0, 1, 2, 2, 3, 4],
+    );
+    assert.deepEqual(
+      item.sets.map((p) => p.reps),
+      [10, 10, 10, 12, 11, 9],
+    );
+    assert.deepEqual(
+      item.sets.map((p) => [p.session, p.set]),
+      [
+        [1, 1],
+        [1, 2],
+        [1, 3],
+        [2, 1],
+        [2, 2],
+        [2, 3],
+      ],
+    );
+  }
+});

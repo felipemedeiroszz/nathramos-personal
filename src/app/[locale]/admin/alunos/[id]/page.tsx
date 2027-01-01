@@ -1,4 +1,3 @@
-import { QaSessions } from "@/components/admin/student/QaSessions";
 import { WorkoutSessionList } from "@/components/shared/WorkoutSessionList";
 import { StudentCardioSummary } from "@/components/admin/workout/StudentCardioSummary";
 import { assignmentPhase, followingDate } from "@/lib/workout-schedule";
@@ -872,7 +871,6 @@ export default async function AdminAlunoDetalhePage(props: {
                 </div>
               </CardHeader>
               <CardContent>
-                {actor.role === "admin" && <QaSessions id={id} />}
                 {recentSessions.length > 0 ? (
                   <WorkoutSessionList
                     sessions={recentSessions}
