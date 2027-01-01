@@ -1525,3 +1525,57 @@
 .student-shell[data-theme="light"] .student-tabs a[aria-current] {
   color: white;
 }
+
+/* Weekly workout picker */
+.week-switch {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 32px;
+  background: var(--student-tint);
+  border: 1px solid var(--student-line);
+}
+.week-switch button {
+  flex: 1;
+  min-height: 44px;
+  border-radius: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.week-grid {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: clamp(6px, 1.8vw, 14px);
+}
+.week-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: clamp(10px, 3vw, 20px);
+  min-height: 106px;
+  border-radius: 21px;
+  border: 1px solid var(--student-line);
+  background: var(--student-glass);
+  box-shadow: 0 6px 18px #00000009;
+  font-size: clamp(10px, 2.55vw, 13px);
+  font-weight: 600;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+.week-tile:hover {border-color: currentColor}
+.week-tile strong {font-size: 1.75rem; line-height: 1.1}
+.week-tile b {font-size: 10px; letter-spacing: .1em}
+.student-shell .week-tile[aria-current],
+.student-shell .week-switch button[aria-pressed="true"] {
+  background: var(--silver);
+  color: #141414;
+  box-shadow: inset 0 0 0 1px #0003, 0 5px 14px #0001;
+}
+@media (min-width: 880px) {
+  .week-grid {grid-template-columns: repeat(auto-fit,minmax(140px,1fr))}
+}

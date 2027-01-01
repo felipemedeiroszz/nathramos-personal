@@ -583,7 +583,7 @@ export class WorkoutService {
       assignment: any;
       kit: any;
       program: WorkoutProgramRow;
-      day: WorkoutDayRow;
+      day: WorkoutDayRow & {workout_exercises?: {exercise: {primary_muscle:string}|null}[]};
       sessionCompletedToday: boolean;
       isRestDay: boolean;
       nextDayLabel: string | null;
@@ -653,7 +653,7 @@ export class WorkoutService {
         .eq("status", "active"),
       db
         .from("workout_days")
-        .select("*")
+        .select(allDays ? "*, workout_exercises(exercise:exercises(primary_muscle))" : "*")
         .in("program_id", programIds)
         .order("order_index"),
       db
