@@ -1,3 +1,5 @@
+import { ExerciseCharts } from "@/components/shared/ExerciseCharts";
+import { exerciseProgress } from "@/lib/student/exerciseProgress";
 import { Badge } from "@/components/ui/Badge";
 import { ChevronRight } from "lucide-react";
 import {
@@ -53,6 +55,10 @@ export function WorkoutSessionList({
           {en ? "reps" : "repetições"} · {totals.minutes} min
         </p>
       )}
+      <ExerciseCharts
+        items={exerciseProgress(sessions, locale)}
+        locale={locale}
+      />
       {sessions.map((session) => {
         const sets = session.sets ?? [];
         const title = en ? session.day?.name_en : session.day?.name_pt;

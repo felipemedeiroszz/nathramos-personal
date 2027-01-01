@@ -89,3 +89,53 @@ test("admin exibe volume e detalhes de todas as séries de A a F", () => {
       );
   });
 });
+
+test("evolução separa exercícios, mantém sessões no mesmo dia, drops, carga zero e sem carga", () => {
+  const { exerciseProgress } = loadTs("src/lib/student/exerciseProgress.ts");
+  const set = {
+    exercise_id: "a",
+    exercise: { name_pt: "A" },
+    set_number: 1,
+    completed: true,
+    reps_done: 10,
+    weight_kg: 0,
+  };
+  const row = {
+    completedDay: "2027-01-01",
+    completed_at: "2027-01-01T12:00:00Z",
+    sets: [
+      set,
+      { ...set, exercise_id: "b", exercise: { name_pt: "B" }, weight_kg: null },
+    ],
+  };
+  const [a, b] = exerciseProgress(
+    [
+      {
+        ...row,
+        completed_at: "2027-01-01T13:00:00Z",
+        sets: [
+          {
+            ...set,
+            weight_kg: 12.5,
+            drop_steps: [{ weight_kg: 8, reps_done: 4 }],
+          },
+          { ...set, completed: false },
+        ],
+      },
+      row,
+    ],
+    "pt-BR",
+  );
+  assert.deepEqual(
+    a.sessions.map((p) => [p.session, p.kg, p.reps]),
+    [
+      [1, 0, 10],
+      [2, 12.5, 14],
+    ],
+  );
+  assert.deepEqual(
+    a.sets.map((p) => p.kg),
+    [0, 12.5, 8],
+  );
+  assert.equal(b.sessions[0].kg, null);
+});
