@@ -1,3 +1,4 @@
+import { WorkoutSessionList } from "@/components/shared/WorkoutSessionList";
 import { StudentCardioSummary } from "@/components/admin/workout/StudentCardioSummary";
 import { assignmentPhase, followingDate } from "@/lib/workout-schedule";
 import { getZonedParts } from "@/lib/notifications/time";
@@ -63,7 +64,6 @@ import type {
   PlanRow,
   StudentWorkoutKitRow,
   WorkoutKitRow,
-  WorkoutSessionRow,
   StudentSupplementKitWithKit,
   StudentDietKitWithKit,
   SupplementKitRow,
@@ -305,12 +305,12 @@ export default async function AdminAlunoDetalhePage(props: {
   } catch (error) {
     throw error;
   }
-  let history: WorkoutSessionRow[] = [];
-  try {
-    history = await WorkoutService.userHistory(id, 20);
-  } catch (error) {
-    throw error;
-  }
+  const [history, recentSessions] = await Promise.all([
+    WorkoutService.userHistory(id, 20),
+    selectedTab === "history"
+      ? WorkoutService.userHistory(id, Infinity, true)
+      : [],
+  ]);
   let kits: WorkoutKitRow[] = [];
   try {
     kits = await WorkoutKitService.listKits({ is_published: true });
@@ -859,70 +859,88 @@ export default async function AdminAlunoDetalhePage(props: {
               <CardHeader>
                 <div>
                   <CardTitle className="flex items-center gap-2 text-sm">
-                    <History size={18} /> Histórico de sessões
+                    <History size={18} />{" "}
+                    {label("Desempenho e histórico", "Performance and history")}
                   </CardTitle>
                   <CardDescription>
-                    Últimas sessões de treino concluídas pelo aluno.
+                    {label(
+                      "Últimos 30 dias. Abra um treino para ver as séries, cargas e repetições.",
+                      "Last 30 days. Open a workout to view sets, weights and reps.",
+                    )}
                   </CardDescription>
                 </div>
               </CardHeader>
               <CardContent>
-                {history.length === 0 ? (
-                  <EmptyState
-                    className="py-12"
-                    icon={<History size={36} className="text-text-secondary" />}
-                    title={label(
-                      "Sem sessões concluídas",
-                      "No completed sessions",
-                    )}
-                    description={label(
-                      "O aluno ainda não finalizou nenhuma sessão de treino.",
-                      "The student has not completed a workout session yet.",
-                    )}
+                {recentSessions.length > 0 ? (
+                  <WorkoutSessionList
+                    sessions={recentSessions}
+                    locale={locale}
+                    completedLabel={label("Concluído", "Completed")}
+                    showPerformance
                   />
                 ) : (
-                  <div className="min-w-0 rounded-xl border border-white/[0.07] overflow-hidden">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>{label("Data", "Date")}</TableHead>
-                          <TableHead>{label("Iniciada", "Started")}</TableHead>
-                          <TableHead>
-                            {label("Finalizada", "Completed")}
-                          </TableHead>
-                          <TableHead>{label("Duração", "Duration")}</TableHead>
-                          <TableHead>
-                            {label("Sentimento", "Feeling")}
-                          </TableHead>
-                          <TableHead>RPE</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {history.map((s) => (
-                          <TableRow key={s.id}>
-                            <TableCell className="font-semibold text-text">
-                              {dateLabel(s.scheduled_date)}
-                            </TableCell>
-                            <TableCell>{timeLabel(s.started_at)}</TableCell>
-                            <TableCell>{timeLabel(s.completed_at)}</TableCell>
-                            <TableCell>
-                              {s.duration_min ? `${s.duration_min} min` : "-"}
-                            </TableCell>
-                            <TableCell>
-                              {s.feeling_scale
-                                ? "★".repeat(
-                                    Math.max(0, Math.min(5, s.feeling_scale)),
-                                  )
-                                : "-"}
-                            </TableCell>
-                            <TableCell>
-                              {s.rpe_avg != null ? String(s.rpe_avg) : "-"}
-                            </TableCell>
+                  <p className="text-sm text-text-secondary">
+                    {label(
+                      "Sem sessões concluídas nos últimos 30 dias.",
+                      "No completed sessions in the last 30 days.",
+                    )}
+                  </p>
+                )}
+                {history.length > 0 && (
+                  <details className="mt-5">
+                    <summary className="mb-3 cursor-pointer text-sm font-semibold text-text">
+                      {label(
+                        "Horários, sentimento e esforço · últimas 20 sessões",
+                        "Times, mood and effort · last 20 sessions",
+                      )}
+                    </summary>
+                    <div className="min-w-0 rounded-xl border border-white/[0.07] overflow-hidden">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>{label("Data", "Date")}</TableHead>
+                            <TableHead>
+                              {label("Iniciada", "Started")}
+                            </TableHead>
+                            <TableHead>
+                              {label("Finalizada", "Completed")}
+                            </TableHead>
+                            <TableHead>
+                              {label("Duração", "Duration")}
+                            </TableHead>
+                            <TableHead>
+                              {label("Sentimento", "Feeling")}
+                            </TableHead>
+                            <TableHead>RPE</TableHead>
                           </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </div>
+                        </TableHeader>
+                        <TableBody>
+                          {history.map((s) => (
+                            <TableRow key={s.id}>
+                              <TableCell className="font-semibold text-text">
+                                {dateLabel(s.scheduled_date)}
+                              </TableCell>
+                              <TableCell>{timeLabel(s.started_at)}</TableCell>
+                              <TableCell>{timeLabel(s.completed_at)}</TableCell>
+                              <TableCell>
+                                {s.duration_min ? `${s.duration_min} min` : "-"}
+                              </TableCell>
+                              <TableCell>
+                                {s.feeling_scale
+                                  ? "★".repeat(
+                                      Math.max(0, Math.min(5, s.feeling_scale)),
+                                    )
+                                  : "-"}
+                              </TableCell>
+                              <TableCell>
+                                {s.rpe_avg != null ? String(s.rpe_avg) : "-"}
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  </details>
                 )}
               </CardContent>
             </Card>

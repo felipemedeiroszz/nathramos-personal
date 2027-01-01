@@ -41,3 +41,51 @@ test("seis sessões no mesmo dia preservam séries e somam repetições e minuto
   );
   assert.deepEqual(historyTotals(rows), { sets: 18, reps: 180, minutes: 75 });
 });
+
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+test("admin exibe volume e detalhes de todas as séries de A a F", () => {
+  const { WorkoutSessionList } = loadTs(
+    "src/components/shared/WorkoutSessionList.tsx",
+  );
+  const sessions = Array.from("ABCDEF", (letter, i) => ({
+    id: i,
+    completedDay: "2027-01-01",
+    duration_min: 10 + i,
+    notes: "Treino " + letter,
+    total_volume_kg: 180 + 150 * i,
+    sets: Array.from({ length: 3 }, (_, j) => ({
+      id: j,
+      set_number: j + 1,
+      reps_done: 10,
+      weight_kg: 5 * (i + 1) + j,
+      exercise: { name_pt: "Exercício " + letter },
+    })),
+  }));
+  const html = renderToStaticMarkup(
+    createElement(WorkoutSessionList, {
+      sessions,
+      locale: "pt-BR",
+      completedLabel: "Concluído",
+      showPerformance: true,
+    }),
+  );
+  assert.match(html, /3\.330 kg/);
+  assert.match(html, /75 min/);
+  assert.match(html, />180</);
+  const entries = html.split("<details").slice(1);
+  assert.equal(entries.length, 6);
+  sessions.forEach((session, i) => {
+    assert.ok(entries[i].includes(session.notes));
+    for (const set of session.sets)
+      assert.ok(
+        entries[i].includes(
+          "Série " +
+            set.set_number +
+            "</span><span>10 reps × " +
+            set.weight_kg +
+            " kg",
+        ),
+      );
+  });
+});
