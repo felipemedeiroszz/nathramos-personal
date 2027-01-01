@@ -112,7 +112,7 @@ export default async function Page(props: {
             {metrics.recent_volume.length ? (
               <Chart
                 appearance="student"
-                type="area"
+                type={metrics.recent_volume.length === 1 ? "bar" : "area"}
                 data={metrics.recent_volume.map((v) => ({
                   name: date(v.date),
                   value: v.volume_kg,

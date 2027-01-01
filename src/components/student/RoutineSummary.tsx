@@ -5,6 +5,9 @@ import type { RoutineData } from "@/services/StudentRoutineService";
 export function RoutineSummary({ data }: { data: RoutineData }) {
   const en = data.locale === "en-US",
     t = (pt: string, eng: string) => (en ? eng : pt);
+  const foodDays = new Set(
+    data.logs.filter((l) => l.kind === "diet").map((l) => l.logged_date),
+  ).size;
   const foodDone = data.diet.filter((i) => i.done).length,
     suppDone = data.supplements.filter((i) => i.done).length;
   const writtenOnly = !data.diet.length && Boolean(data.dietGuidance?.length);
@@ -135,17 +138,16 @@ export function RoutineSummary({ data }: { data: RoutineData }) {
               )}
         </span>
         <span>
-          {
-            new Set(
-              data.logs
-                .filter((l) => l.kind === "diet")
-                .map((l) => l.logged_date),
-            ).size
-          }{" "}
-          {t(
-            "dias com alimentação registrada em 30 dias",
-            "days with food logs in 30 days",
-          )}
+          {foodDays}{" "}
+          {foodDays === 1
+            ? t(
+                "dia com alimentação registrada em 30 dias",
+                "day with food logs in 30 days",
+              )
+            : t(
+                "dias com alimentação registrada em 30 dias",
+                "days with food logs in 30 days",
+              )}
         </span>
       </div>
     </section>

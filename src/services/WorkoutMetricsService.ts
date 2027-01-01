@@ -1,5 +1,5 @@
 import { checked, readPages } from "./StudentRoutineService"
-import { getZonedParts } from "@/lib/notifications/time"
+import { getZonedParts, shiftDateKey } from "@/lib/notifications/time"
 import { createServiceClientSSR } from "../lib/supabase/server"
 import type { WorkoutSessionRow, ExerciseSetLogRow } from "../types"
 
@@ -158,12 +158,11 @@ export class WorkoutMetricsService {
         recentSessions.length > 0 ? Math.round((recentSessions.length / 12) * 10) / 10 : 0
 
       // Volume recente (últimos 30 dias)
-      const thirtyDaysAgo = new Date(Date.now() - 30 * 86400000)
+      const firstDay = shiftDateKey(today, -29)
       const recentVolumeMap = new Map<string, SessionVolumePoint>()
       for (const s of rows) {
-        const dt = new Date(s.completed_at!)
-        if (dt < thirtyDaysAgo) continue
         const key = dateOnly(s.completed_at!)
+        if (key < firstDay || key > today) continue
         const existing = recentVolumeMap.get(key)
         if (existing) {
           existing.volume_kg += Number(s.total_volume_kg) || 0

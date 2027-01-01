@@ -7,7 +7,9 @@ import {
 } from "@/lib/student/schedule";
 import { requirePlatformUser, staffStudentIds } from "@/lib/auth/platform";
 import { getZonedParts } from "@/lib/notifications/time";
-import { checked } from "./StudentRoutineService";
+import { recentHistory, type HistorySession } from "@/lib/student/sessionHistory";
+import { shiftDateKey } from "@/lib/notifications/time";
+import { checked, readPages } from "./StudentRoutineService";
 import { workoutWeek, selectWorkoutDays } from "@/lib/student/routine";
 import { createServiceClientSSR } from "../lib/supabase/server";
 import type {
@@ -798,9 +800,21 @@ export class WorkoutService {
   static async userHistory(
     userId: string,
     limit: number = 30,
+    detailed = false,
   ): Promise<WorkoutSessionRow[]> {
     try {
       const supabase = await this.getSupabase();
+      if (detailed) {
+        const profile = checked(await supabase.from("profiles").select("timezone").eq("id",userId).single(),"history timezone") as {timezone:string};
+        const today = getZonedParts(new Date(),profile.timezone).dateKey;
+        // Include the UTC boundary day, then filter by the student's local date.
+        const {data} = await readPages<HistorySession>(()=>supabase.from("workout_sessions")
+          .select("*,day:workout_days(name_pt,name_en),sets:exercise_sets_log(id,exercise_id,workout_exercise_id,set_number,reps_done,weight_kg,drop_steps,completed,exercise:exercises(name_pt,name_en))")
+          .eq("user_id",userId)
+          .gte("completed_at", shiftDateKey(today,-30)+"T00:00:00Z")
+          .order("completed_at",{ascending:false}).order("id"),"student workout history");
+        return recentHistory(data,profile.timezone,today).slice(0,limit);
+      }
       const { data, error } = await supabase
         .from("workout_sessions")
         .select("*")

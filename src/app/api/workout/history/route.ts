@@ -14,7 +14,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "User ID required" }, { status: 400 });
     }
 
-    const sessions = await WorkoutService.userHistory(userId, limit);
+    const sessions = await WorkoutService.userHistory(userId, searchParams.has("limit") ? limit : Infinity, true);
 
     return NextResponse.json({ sessions });
   } catch (error) {
